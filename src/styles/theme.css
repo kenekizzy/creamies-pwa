@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  --creamies-primary-sky: #1698E8;
+  --creamies-primary-deep: #0B6FB5;
+  --creamies-ice-canvas: #F2F9FE;
+  --creamies-surface: #FFFFFF;
+  --creamies-border-frost: #DCEEFB;
+  --creamies-soft-sky: #E4F4FD;
+  --creamies-ink: #111827;
+  --creamies-muted: #64748B;
+
+  --creamies-cash-in: #059669;
+  --creamies-credit-amber: #D97706;
+  --creamies-outflow-rose: #E11D48;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: 'Fira Sans', 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background-color: var(--creamies-ice-canvas);
+    color: var(--creamies-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior-y: none;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Creamies — Fresh & Tasty Brand Surfaces */
+.creamies-canvas {
+  background-color: #F2F9FE;
+}
+
+.creamies-card {
+  background-color: #FFFFFF;
+  border: 1px solid #DCEEFB;
+}
+
+.creamies-primary {
+  background-color: #1698E8;
+}
+
+.creamies-primary-deep {
+  background: linear-gradient(135deg, #1FA5F5 0%, #0B6FB5 100%);
+}
+
+.creamies-soft {
+  background-color: #E4F4FD;
+}
+
+.creamies-text {
+  color: #0B6FB5;
+}
+
+.creamies-sky-text {
+  color: #1698E8;
+}
+
+/* Flavor Badges */
+.flv-vanilla {
+  background-color: #FEF9E7;
+  color: #9A6700;
+  border: 1px solid #F6E2A5;
+}
+
+.flv-strawberry {
+  background-color: #FFF0F5;
+  color: #BE185D;
+  border: 1px solid #FBCFE8;
+}
+
+.flv-coconut {
+  background-color: #ECFEFF;
+  color: #0E7490;
+  border: 1px solid #A5F3FC;
+}
+
+.flv-custom {
+  background-color: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+
+/* Semantic Status Badges */
+.paid-soft {
+  background-color: #ECFDF5;
+  color: #047857;
+}
+
+.credit-soft {
+  background-color: #FEF3C7;
+  color: #B45309;
+}
+
+.outflow-soft {
+  background-color: #FFF1F2;
+  color: #BE123C;
+}
+
+.promo-soft {
+  background-color: #E0F2FE;
+  color: #0369A1;
+}
+
+.wholesale-soft {
+  background-color: #EEF2FF;
+  color: #3730A3;
+}
+
+/* Subtle scrollbar for mobile-like desktop preview */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(11, 111, 181, 0.22);
+  border-radius: 9999px;
+}
+
+/* Safe area helper for installed PWAs */
+.pb-safe {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+}

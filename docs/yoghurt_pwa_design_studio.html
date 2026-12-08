@@ -1,0 +1,1831 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creamies PWA — UI Design Studio &amp; Interactive Prototype</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    .fira {
+      font-family: 'Fira Sans', 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .phone-frame {
+      width: 344px;
+      background: #F2F9FE;
+      color: #111827;
+      border-radius: 34px;
+      border: 8px solid #0F172A;
+      box-shadow: 0 22px 48px -14px rgba(11, 111, 181, 0.28), 0 0 0 1px rgba(255,255,255,0.08);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .phone-frame.prototype-phone {
+      width: 380px;
+      max-width: 100%;
+      height: 775px;
+    }
+    .phone-scroll::-webkit-scrollbar { width: 4px; }
+    .phone-scroll::-webkit-scrollbar-thumb { background: rgba(11, 111, 181, 0.22); border-radius: 99px; }
+    .artboard-card {
+      transition: transform 0.2s ease;
+    }
+    .artboard-card:hover {
+      transform: translateY(-3px);
+    }
+
+    /* Creamies — Fresh & Tasty Brand Palette */
+    .creamies-canvas { background-color: #F2F9FE; }
+    .creamies-card { background-color: #FFFFFF; border: 1px solid #DCEEFB; }
+    .creamies-primary { background-color: #1698E8; }
+    .creamies-primary-deep { background: linear-gradient(135deg, #1FA5F5 0%, #0B6FB5 100%); }
+    .creamies-soft { background-color: #E4F4FD; }
+    .creamies-text { color: #0B6FB5; }
+    .creamies-sky-text { color: #1698E8; }
+
+    /* Flavor Badges */
+    .flv-vanilla { background-color: #FEF9E7; color: #9A6700; border: 1px solid #F6E2A5; }
+    .flv-strawberry { background-color: #FFF0F5; color: #BE185D; border: 1px solid #FBCFE8; }
+    .flv-coconut { background-color: #ECFEFF; color: #0E7490; border: 1px solid #A5F3FC; }
+
+    /* Semantic Status Colors */
+    .paid-soft { background-color: #ECFDF5; color: #047857; }
+    .credit-soft { background-color: #FEF3C7; color: #B45309; }
+    .outflow-soft { background-color: #FFF1F2; color: #BE123C; }
+    .promo-soft { background-color: #E0F2FE; color: #0369A1; }
+    .wholesale-soft { background-color: #EEF2FF; color: #3730A3; }
+
+    .canvas-dots {
+      background-image: radial-gradient(color-mix(in srgb, var(--muted-foreground) 22%, transparent) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="fira bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 min-h-screen">
+
+  <!-- Top Figma-Style Studio Header -->
+  <header class="sticky top-0 z-40 bg-[var(--card)] border-b border-[var(--border)] px-4 py-3">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- Creamies Splash Emblem -->
+        <div class="w-10 h-10 rounded-xl creamies-primary-deep text-white flex items-center justify-center shrink-0 shadow-sm relative overflow-hidden">
+          <svg class="w-7 h-7" viewBox="0 0 36 36" fill="none">
+            <path d="M22 6c1.5-2.2 3.8-1.5 3.2.8-.5 1.8-2.2 3.5-3.2 4.2-.6-1.5-.8-3.6 0-5z" fill="#BAE6FD"/>
+            <path d="M26.5 9.2c1.6-.9 2.8.5 1.7 1.8-1 1.1-2.5 1.6-3.4 1.8.3-1.3.7-3 1.7-3.6z" fill="#E0F2FE"/>
+            <circle cx="15" cy="21" r="8.5" fill="#FFFFFF" fill-opacity="0.95"/>
+            <path d="M18.2 17.5a4.8 4.8 0 1 0 0 7" stroke="#0B6FB5" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">Creamies PWA — UI Design Studio</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] font-medium">Fresh &amp; Tasty · Fira Sans · NGN (₦)</span>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)] truncate">8 Artboards · Promo Sales (5 for ₦6,500) + Flavor Picker · Existing Business Balances · Owner + 2 Staff</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher -->
+      <div class="flex items-center gap-1 p-1 rounded-xl bg-[var(--background)] border border-[var(--border)]">
+        <button id="tab-canvas" onclick="setStudioMode('canvas')" class="studio-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+          Artboards (8)
+        </button>
+        <button id="tab-prototype" onclick="setStudioMode('prototype')" class="studio-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+          Interactive Prototype
+        </button>
+        <button id="tab-system" onclick="setStudioMode('system')" class="studio-tab px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer">
+          Design System &amp; Tokens
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MODE 1: FIGMA ARTBOARD CANVAS ==================== -->
+  <main id="view-canvas" class="canvas-dots px-4 py-6">
+    <div class="max-w-[1440px] mx-auto space-y-6">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs text-[var(--muted-foreground)]">
+          <span class="font-bold text-[var(--foreground)]">Creamies Brand Theme:</span>
+          <span>Click <strong>Try Live →</strong> on any artboard to test Promo Sales (5 for ₦6,500 with Vanilla/Strawberry/Coconut mix), Opening Balances, Batch Spoilage, Credit B/F &amp; Staff View.</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:#1698E8"></span> Creamies Blue <code class="font-mono">#1698E8</code>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)]">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:#0B6FB5"></span> Deep Splash <code class="font-mono">#0B6FB5</code>
+          </span>
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--background)] border border-[var(--border)]">
+            Font: <strong>Fira Sans</strong>
+          </span>
+        </div>
+      </div>
+
+      <!-- 8 Artboards Grid -->
+      <div id="artboard-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 justify-items-center"></div>
+    </div>
+  </main>
+
+  <!-- ==================== MODE 2: INTERACTIVE PROTOTYPE ==================== -->
+  <main id="view-prototype" class="hidden px-4 py-6">
+    <div class="max-w-[1180px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Left Controls -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-4">
+          <div>
+            <h2 class="text-sm font-bold">Creamies Live Prototype Controls</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Test every workflow directly inside the mobile PWA simulator.</p>
+          </div>
+
+          <!-- Role Switcher -->
+          <div class="space-y-1.5">
+            <label class="text-xs font-semibold text-[var(--muted-foreground)] block">Active User (1 Owner + 2 Staff)</label>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button onclick="setRole('owner')" id="role-btn-owner" class="px-2.5 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer">Owner (Admin)</button>
+              <button onclick="setRole('staff1')" id="role-btn-staff1" class="px-2.5 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer">Staff 1 (Chidi)</button>
+              <button onclick="setRole('staff2')" id="role-btn-staff2" class="px-2.5 py-2 rounded-lg text-xs font-semibold border transition cursor-pointer">Staff 2 (Blessing)</button>
+            </div>
+            <p id="role-desc" class="text-xs text-[var(--muted-foreground)]"></p>
+          </div>
+
+          <!-- Offline PWA Toggle -->
+          <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border)]">
+            <div>
+              <div class="text-xs font-semibold">PWA Offline Mode</div>
+              <div class="text-xs text-[var(--muted-foreground)]">Queue orders &amp; expenses offline, then sync</div>
+            </div>
+            <button onclick="toggleOffline()" id="offline-toggle-btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">
+              Online · Synced
+            </button>
+          </div>
+
+          <!-- Jump to Screen -->
+          <div class="space-y-2 pt-2 border-t border-[var(--border)]">
+            <div class="text-xs font-semibold">Jump to Screen (8)</div>
+            <div id="proto-screen-pills" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- Guided Test Scenarios -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-2.5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Test Your New Requirements</h3>
+          <ul class="space-y-2 text-xs text-[var(--foreground)]">
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full creamies-primary text-white flex items-center justify-center text-xs font-bold shrink-0">1</span>
+              <span>Go to <strong>02 New Sale</strong> → tap <strong>Promo Sale</strong> (e.g. <em>5 for ₦6,500 instead of ₦7,500</em>) → pick exact <strong>Vanilla, Strawberry &amp; Coconut</strong> counts until 5/5, then Save! Watch each flavor's stock deduct individually.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full creamies-primary text-white flex items-center justify-center text-xs font-bold shrink-0">2</span>
+              <span>Go to <strong>07 Promos</strong> (as Owner) → tap <strong>+ New Promo</strong> to create a custom sale deal — it instantly appears on the <strong>New Sale</strong> screen!</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full creamies-primary text-white flex items-center justify-center text-xs font-bold shrink-0">3</span>
+              <span>Go to <strong>08 Setup &amp; Ledger</strong> → tap <strong>Edit Opening Cash</strong>, or open <strong>05 Credit</strong> → tap <strong>+ Debt B/F</strong> to see how existing business balances carry over seamlessly.</span>
+            </li>
+            <li class="flex items-start gap-2">
+              <span class="w-5 h-5 rounded-full creamies-primary text-white flex items-center justify-center text-xs font-bold shrink-0">4</span>
+              <span>Open <strong>04 Inventory</strong> → tap <strong>Log Spoilage</strong> on any Vanilla/Strawberry/Coconut batch to document spoilt bottles.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right: Live Phone Simulator -->
+      <div class="lg:col-span-7 flex flex-col items-center">
+        <div class="phone-frame prototype-phone fira relative">
+          <!-- Phone Status Bar -->
+          <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-xs font-semibold bg-[#F2F9FE] text-[#111827] shrink-0">
+            <span>9:41</span>
+            <div class="w-20 h-4 rounded-full bg-[#0F172A]"></div>
+            <span id="proto-sync-pill" class="px-2 py-0.5 rounded-full text-[11px] font-semibold"></span>
+          </div>
+
+          <!-- Dynamic Screen Content -->
+          <div id="proto-screen-body" class="flex-1 overflow-y-auto phone-scroll px-4 pb-20 pt-1.5"></div>
+
+          <!-- Toast Banner -->
+          <div id="proto-toast" class="hidden absolute left-4 right-4 bottom-20 z-30 bg-[#0F172A] text-white text-xs font-medium px-3.5 py-2.5 rounded-xl shadow-lg flex items-center justify-between">
+            <span id="proto-toast-msg"></span>
+            <button onclick="hideToast()" class="text-sky-400 font-bold ml-2 cursor-pointer">OK</button>
+          </div>
+
+          <!-- Modal Sheet -->
+          <div id="proto-modal-overlay" class="hidden absolute inset-0 z-40 bg-slate-950/45 flex items-end">
+            <div id="proto-modal-sheet" class="w-full bg-white rounded-t-3xl p-4 pb-6 max-h-[85%] overflow-y-auto shadow-2xl"></div>
+          </div>
+
+          <!-- Bottom PWA Navigation -->
+          <nav id="proto-bottom-nav" class="bg-white border-t border-[#DCEEFB] px-2 py-2 grid grid-cols-5 gap-1 shrink-0"></nav>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODE 3: DESIGN SYSTEM & TOKENS ==================== -->
+  <main id="view-system" class="hidden px-4 py-6">
+    <div class="max-w-[1160px] mx-auto space-y-6">
+
+      <!-- Brand Banner + Copy Tokens -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="px-4 py-2.5 rounded-2xl bg-white border border-[#DCEEFB] flex items-center gap-2.5 shadow-sm">
+            <svg class="w-8 h-8 shrink-0" viewBox="0 0 36 36" fill="none">
+              <path d="M22 4c1.6-2.4 4.2-1.6 3.5 1-.6 2-2.4 3.8-3.5 4.6-.7-1.7-.9-4 0-5.6z" fill="#38BDF8"/>
+              <path d="M27 7.8c1.8-1 3.2.6 1.9 2-1.1 1.2-2.8 1.8-3.8 2 .3-1.4.8-3.3 1.9-4z" fill="#7DD3FC"/>
+              <circle cx="15" cy="21" r="10" fill="#1698E8"/>
+              <path d="M18.5 17a5.2 5.2 0 1 0 0 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+            </svg>
+            <div>
+              <div class="text-lg font-extrabold tracking-tight leading-none" style="color:#1698E8">Creamies</div>
+              <div class="text-[11px] font-bold tracking-wide text-[#111827] mt-0.5">Fresh &amp; Tasty</div>
+            </div>
+          </div>
+          <div>
+            <h2 class="text-base font-bold">Creamies Brand Design System</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-0.5">Matched to your Creamies logo · Sky Blue &amp; White dairy palette · <strong>Fira Sans</strong> typography.</p>
+          </div>
+        </div>
+        <button onclick="copyTokensJson()" id="copy-tokens-btn" class="px-4 py-2 rounded-xl creamies-primary-deep text-white text-xs font-bold hover:opacity-95 transition cursor-pointer shadow-sm">
+          Copy Figma Tokens (JSON)
+        </button>
+      </div>
+
+      <!-- Color Palette -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+        <h3 class="text-sm font-bold">1. Brand &amp; Semantic Color Tokens</h3>
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3">
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#1698E8"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Creamies Blue</div><div class="text-[var(--muted-foreground)] font-mono">#1698E8</div></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#0B6FB5"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Deep Splash</div><div class="text-[var(--muted-foreground)] font-mono">#0B6FB5</div></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#F2F9FE"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Ice Canvas</div><div class="text-[var(--muted-foreground)] font-mono">#F2F9FE</div></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#059669"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Cash In / Paid</div><div class="text-[var(--muted-foreground)] font-mono">#059669</div></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#D97706"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Credit / B/F</div><div class="text-[var(--muted-foreground)] font-mono">#D97706</div></div>
+          </div>
+          <div class="rounded-xl border border-[var(--border)] overflow-hidden">
+            <div class="h-16" style="background:#E11D48"></div>
+            <div class="p-2.5 text-xs"><div class="font-bold">Spend / Spoilt</div><div class="text-[var(--muted-foreground)] font-mono">#E11D48</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Typography + Flavor & Promo Chips -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3.5">
+          <h3 class="text-sm font-bold">2. Typography — Fira Sans</h3>
+          <div class="space-y-2.5 text-xs">
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-baseline justify-between">
+              <span class="text-2xl font-bold tabular tracking-tight">₦218,500</span>
+              <span class="text-[var(--muted-foreground)]">Fira Sans Bold · 24px Tabular</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-baseline justify-between">
+              <span class="text-base font-bold">5-Pack Flash Sale · ₦6,500</span>
+              <span class="text-[var(--muted-foreground)]">Fira Sans Bold · 16px</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-baseline justify-between">
+              <span class="text-sm font-semibold">Vanilla · Strawberry · Coconut</span>
+              <span class="text-[var(--muted-foreground)]">Fira Sans SemiBold · 14px</span>
+            </div>
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] flex items-baseline justify-between">
+              <span class="text-xs text-[var(--muted-foreground)]">Opening Balance B/F · Regular ₦7,500</span>
+              <span class="text-[var(--muted-foreground)]">Fira Sans Regular · 12px</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-4">
+          <h3 class="text-sm font-bold">3. Flavor Tags &amp; Promo Patterns</h3>
+          <div class="space-y-3 text-xs">
+            <div class="flex flex-wrap gap-2">
+              <span class="px-2.5 py-1 rounded-full font-bold flv-vanilla">Vanilla</span>
+              <span class="px-2.5 py-1 rounded-full font-bold flv-strawberry">Strawberry</span>
+              <span class="px-2.5 py-1 rounded-full font-bold flv-coconut">Coconut</span>
+              <span class="px-2.5 py-1 rounded-full font-bold promo-soft">Promo · Save ₦1,000</span>
+              <span class="px-2.5 py-1 rounded-full font-bold credit-soft">Debt B/F</span>
+              <span class="px-2.5 py-1 rounded-full font-bold wholesale-soft">Wholesale</span>
+            </div>
+            <div class="p-3 rounded-xl creamies-canvas text-[#111827] border border-[#DCEEFB] space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-xs creamies-text">Active Sale: 5 Yoghurts for ₦6,500</span>
+                <span class="text-[11px] line-through text-slate-400">₦7,500</span>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold flv-vanilla">2× Vanilla</span>
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold flv-strawberry">2× Strawberry</span>
+                <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold flv-coconut">1× Coconut</span>
+                <span class="ml-auto px-2 py-0.5 rounded-full paid-soft text-[11px] font-bold">5/5 ✓</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Permissions Matrix -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-5 space-y-3 overflow-x-auto">
+        <h3 class="text-sm font-bold">4. Access Control (1 Owner + 2 Staff)</h3>
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+              <th class="py-2 pr-4 font-bold">Capability</th>
+              <th class="py-2 px-4 font-bold">Owner / Admin (1)</th>
+              <th class="py-2 px-4 font-bold">Staff (2 Seats)</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">
+            <tr><td class="py-2 pr-4">Take Orders (Customer, Wholesale, or Active Promo + Flavor Split)</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td></tr>
+            <tr><td class="py-2 pr-4">Create / Pause Promotional Sales Deals (e.g. 5 for ₦6,500)</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 text-[var(--muted-foreground)]">View &amp; Apply Active Only</td></tr>
+            <tr><td class="py-2 pr-4">Set Opening Cash, Opening Stock &amp; Existing Debt B/F</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 text-[var(--muted-foreground)]">Owner Only</td></tr>
+            <tr><td class="py-2 pr-4">Log Production Batches &amp; Per-Batch Spoilage</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td></tr>
+            <tr><td class="py-2 pr-4">Collect Credit Repayments (New Orders &amp; Debt B/F)</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td></tr>
+            <tr><td class="py-2 pr-4">View Net Cash Balance, Expense Totals &amp; CSV Exports</td><td class="py-2 px-4 font-bold text-emerald-600">Full Access</td><td class="py-2 px-4 text-[var(--muted-foreground)]">Owner Only</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ==================== CREAMIES STATE (ESTABLISHED BUSINESS + PROMOS IN NGN) ====================
+    const state = {
+      studioMode: 'canvas',
+      activeScreen: 'dashboard',
+      role: 'owner', // 'owner' | 'staff1' | 'staff2'
+      offline: false,
+      pendingSync: 0,
+      orderFilter: 'all',
+      customerFilter: 'all',
+      expenseFilter: 'all',
+
+      // Ongoing Business Opening Setup (Cutover from existing records)
+      openingCashBF: 125000,
+      cutoverDate: '2026-12-01',
+
+      users: [
+        { id: 'owner', name: 'Owner (Admin)', role: 'Owner', active: true },
+        { id: 'staff1', name: 'Chidi', role: 'Staff', active: true },
+        { id: 'staff2', name: 'Blessing', role: 'Staff', active: true }
+      ],
+
+      // Creamies Core Flavors: Vanilla, Strawberry, Coconut
+      // Regular 5 × ₦1,500 = ₦7,500 | Promo 5 for ₦6,500 | Wholesale ₦1,200
+      products: [
+        { id: 'vanilla', name: 'Vanilla Yoghurt', flavor: 'Vanilla', size: '500ml', retail: 1500, wholesale: 1200, openingStock: 20, stock: 38, low: 15, chipClass: 'flv-vanilla' },
+        { id: 'strawberry', name: 'Strawberry Yoghurt', flavor: 'Strawberry', size: '500ml', retail: 1500, wholesale: 1200, openingStock: 15, stock: 26, low: 15, chipClass: 'flv-strawberry' },
+        { id: 'coconut', name: 'Coconut Yoghurt', flavor: 'Coconut', size: '500ml', retail: 1500, wholesale: 1200, openingStock: 12, stock: 11, low: 12, chipClass: 'flv-coconut' }
+      ],
+
+      // Admin-created Active Sales / Promo Deals
+      promos: [
+        {
+          id: 'promo-5pack',
+          name: '5-Pack Flash Sale',
+          bundleQty: 5,
+          regularPrice: 7500,
+          promoPrice: 6500,
+          note: 'Mix any 5 (Vanilla, Strawberry, Coconut)',
+          active: true,
+          usedCount: 6
+        },
+        {
+          id: 'promo-10pack',
+          name: '10-Pack Family Deal',
+          bundleQty: 10,
+          regularPrice: 15000,
+          promoPrice: 12500,
+          note: 'Mix any 10 bottles · Save ₦2,500',
+          active: true,
+          usedCount: 2
+        }
+      ],
+
+      // Draft state for New Sale
+      saleDraft: {
+        customerId: 'c1',
+        pricingMode: 'promo', // 'retail' | 'wholesale' | 'promo'
+        promoId: 'promo-5pack',
+        bundleCount: 1,
+        promoFlavors: { vanilla: 2, strawberry: 2, coconut: 1 },
+        cart: { vanilla: 2, strawberry: 2, coconut: 1 },
+        channel: 'WhatsApp',
+        orderDate: '2026-12-06',
+        paymentStatus: 'Paid', // 'Paid' | 'Partial' | 'Credit'
+        paymentMethod: 'Bank Transfer',
+        partialAmount: 4000
+      },
+
+      batches: [
+        { id: 'b1', code: 'CRM-0612-A', productId: 'vanilla', produced: 40, spoilt: 2, date: 'Today, 6:30 AM', by: 'Owner' },
+        { id: 'b2', code: 'CRM-0612-B', productId: 'strawberry', produced: 30, spoilt: 1, date: 'Today, 7:10 AM', by: 'Chidi' },
+        { id: 'b3', code: 'CRM-0512-C', productId: 'coconut', produced: 20, spoilt: 1, date: 'Yesterday', by: 'Blessing' }
+      ],
+
+      customers: [
+        { id: 'c1', name: 'Tola Adeyemi', phone: '0803 412 8890', type: 'retail', debtBF: 0, balance: 0 },
+        { id: 'c2', name: 'Mama Tunde Mini-Mart', phone: '0809 221 4401', type: 'wholesale', debtBF: 14000, balance: 24000 },
+        { id: 'c3', name: 'Kemi Okafor', phone: '0812 778 1903', type: 'retail', debtBF: 3000, balance: 9500 },
+        { id: 'c4', name: 'FreshHub Supermarket', phone: '0706 551 0932', type: 'wholesale', debtBF: 25000, balance: 25000 }
+      ],
+
+      orders: [
+        {
+          id: 'ORD-204', customerId: 'c1', pricingMode: 'promo', promoName: '5-Pack Flash Sale',
+          channel: 'WhatsApp', flavorSplit: [{ flavor: 'Vanilla', qty: 2 }, { flavor: 'Strawberry', qty: 2 }, { flavor: 'Coconut', qty: 1 }],
+          regularTotal: 7500, discount: 1000, total: 6500, paid: 6500, balance: 0,
+          status: 'Paid', method: 'Bank Transfer', delivery: 'Delivered', date: 'Today, 11:20 AM', by: 'Chidi'
+        },
+        {
+          id: 'ORD-203', customerId: 'c3', pricingMode: 'promo', promoName: '5-Pack Flash Sale',
+          channel: 'Phone', flavorSplit: [{ flavor: 'Vanilla', qty: 3 }, { flavor: 'Coconut', qty: 2 }],
+          regularTotal: 7500, discount: 1000, total: 6500, paid: 0, balance: 6500,
+          status: 'Credit', method: 'Credit', delivery: 'Pending', date: 'Today, 10:05 AM', by: 'Blessing'
+        },
+        {
+          id: 'ORD-202', customerId: 'c2', pricingMode: 'wholesale', promoName: null,
+          channel: 'Wholesale Shop', flavorSplit: [{ flavor: 'Vanilla', qty: 10 }, { flavor: 'Strawberry', qty: 10 }],
+          regularTotal: 24000, discount: 0, total: 24000, paid: 14000, balance: 10000,
+          status: 'Partial', method: 'Cash', delivery: 'Delivered', date: 'Yesterday', by: 'Owner'
+        }
+      ],
+
+      repayments: [
+        { id: 'REP-14', customerId: 'c4', amount: 15000, method: 'Bank Transfer', note: 'Part payment on Debt B/F', date: 'Today, 9:30 AM', by: 'Owner' }
+      ],
+
+      expenses: [
+        { id: 'EXP-31', group: 'raw_material', category: 'Fresh / Powdered Milk', amount: 36000, method: 'Bank Transfer', note: '25kg dairy bag · Supplier', date: 'Today', by: 'Owner' },
+        { id: 'EXP-30', group: 'raw_material', category: 'Vanilla, Strawberry & Coconut Flavors', amount: 11500, method: 'Cash', note: 'Flavor extracts + coconut milk', date: 'Today', by: 'Owner' },
+        { id: 'EXP-29', group: 'raw_material', category: 'Bottles, Caps & Creamies Labels', amount: 15000, method: 'Bank Transfer', note: '200× 500ml bottles + labels', date: 'Yesterday', by: 'Owner' },
+        { id: 'EXP-28', group: 'operating', category: 'Generator Fuel & Cold Storage', amount: 9000, method: 'Cash', note: 'Overnight chiller fuel', date: 'Today', by: 'Chidi' },
+        { id: 'EXP-27', group: 'operating', category: 'Delivery & Ice Packs', amount: 4500, method: 'Cash', note: 'Dispatch rider', date: 'Yesterday', by: 'Blessing' }
+      ]
+    };
+
+    const SCREENS = [
+      { id: 'dashboard', num: '01', title: 'Dashboard', subtitle: 'Cash Position & Promos' },
+      { id: 'new-sale', num: '02', title: 'New Sale', subtitle: 'Customer / Wholesale / Promo' },
+      { id: 'orders', num: '03', title: 'Orders & Sales', subtitle: 'Flavors & Per-Sale Revenue' },
+      { id: 'inventory', num: '04', title: 'Inventory', subtitle: 'Flavors, Batches & Spoilage' },
+      { id: 'credit', num: '05', title: 'Credit Ledger', subtitle: 'Debt B/F & Repayments' },
+      { id: 'expenses', num: '06', title: 'Expenses', subtitle: 'Raw Materials & Business' },
+      { id: 'promos', num: '07', title: 'Sales & Promos', subtitle: 'Admin Deals (5 for ₦6,500)' },
+      { id: 'setup', num: '08', title: 'Ledger & Setup', subtitle: 'Opening Balances + 2 Staff' }
+    ];
+
+    function fmt(n) { return '₦' + Number(n || 0).toLocaleString('en-NG'); }
+    function getCustomer(id) { return state.customers.find(c => c.id === id) || { name: 'Walk-in', type: 'retail', balance: 0, debtBF: 0 }; }
+    function getProduct(id) { return state.products.find(p => p.id === id); }
+    function getPromo(id) { return state.promos.find(p => p.id === id) || state.promos.find(p => p.active) || state.promos[0]; }
+    function flavorClass(flavor) {
+      const f = (flavor || '').toLowerCase();
+      if (f.includes('straw')) return 'flv-strawberry';
+      if (f.includes('coco')) return 'flv-coconut';
+      return 'flv-vanilla';
+    }
+
+    function getMetrics() {
+      const totalSales = state.orders.reduce((s, o) => s + o.total, 0);
+      const salesCashIn = state.orders.reduce((s, o) => s + o.paid, 0);
+      const creditRepaid = state.repayments.reduce((s, r) => s + r.amount, 0);
+      const totalCashIn = salesCashIn + creditRepaid;
+      const rawSpend = state.expenses.filter(e => e.group === 'raw_material').reduce((s, e) => s + e.amount, 0);
+      const opSpend = state.expenses.filter(e => e.group === 'operating').reduce((s, e) => s + e.amount, 0);
+      const totalCashOut = rawSpend + opSpend;
+      const currentCashBalance = state.openingCashBF + totalCashIn - totalCashOut;
+      const totalCreditOwed = state.customers.reduce((s, c) => s + c.balance, 0);
+      const totalDebtBF = state.customers.reduce((s, c) => s + c.debtBF, 0);
+      const totalSpoilt = state.batches.reduce((s, b) => s + b.spoilt, 0);
+      const activePromos = state.promos.filter(p => p.active);
+      return { totalSales, salesCashIn, creditRepaid, totalCashIn, rawSpend, opSpend, totalCashOut, currentCashBalance, totalCreditOwed, totalDebtBF, totalSpoilt, activePromos };
+    }
+
+    function creamiesMiniBrand() {
+      return `
+        <div class="flex items-center gap-2">
+          <svg class="w-7 h-7 shrink-0" viewBox="0 0 36 36" fill="none">
+            <path d="M22 4c1.6-2.4 4.2-1.6 3.5 1-.6 2-2.4 3.8-3.5 4.6-.7-1.7-.9-4 0-5.6z" fill="#38BDF8"/>
+            <path d="M27 7.8c1.8-1 3.2.6 1.9 2-1.1 1.2-2.8 1.8-3.8 2 .3-1.4.8-3.3 1.9-4z" fill="#7DD3FC"/>
+            <circle cx="15" cy="21" r="10" fill="#1698E8"/>
+            <path d="M18.5 17a5.2 5.2 0 1 0 0 8" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <div class="text-sm font-extrabold leading-none tracking-tight" style="color:#1698E8">Creamies</div>
+            <div class="text-[10px] font-bold text-slate-700 leading-tight">Fresh &amp; Tasty</div>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== SHARED SCREEN RENDERERS ====================
+    function renderScreen(screenId, interactive) {
+      const isOwner = interactive ? state.role === 'owner' : true;
+      const activeUser = interactive
+        ? (state.role === 'owner' ? 'Owner' : state.role === 'staff1' ? 'Chidi (Staff 1)' : 'Blessing (Staff 2)')
+        : 'Owner';
+      const m = getMetrics();
+
+      if (screenId === 'dashboard') {
+        const topPromo = m.activePromos[0];
+        return `
+          <div class="space-y-3">
+            <!-- Creamies Brand Top Bar -->
+            <div class="flex items-center justify-between">
+              ${creamiesMiniBrand()}
+              <button ${interactive ? `onclick="goScreen('setup')"` : ''} class="px-2.5 py-1.5 rounded-xl creamies-card text-[11px] font-bold creamies-text cursor-pointer">
+                ${isOwner ? 'Ledger & Setup →' : activeUser}
+              </button>
+            </div>
+
+            ${isOwner ? `
+            <!-- Current Business Cash Position (Includes Opening B/F) -->
+            <div class="rounded-2xl creamies-primary-deep text-white p-4 space-y-2.5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-sky-100 font-medium">Current Cash Balance</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/20 font-semibold">Incl. Opening ${fmt(state.openingCashBF)}</span>
+              </div>
+              <div class="text-2xl font-extrabold tabular tracking-tight">${fmt(m.currentCashBalance)}</div>
+              <div class="grid grid-cols-2 gap-2 pt-2 border-t border-white/20">
+                <div>
+                  <div class="text-[10px] text-sky-100">Cash In (Sales + Repaid)</div>
+                  <div class="text-sm font-bold tabular">+${fmt(m.totalCashIn)}</div>
+                </div>
+                <div>
+                  <div class="text-[10px] text-sky-100">Cash Out (Raw + Ops)</div>
+                  <div class="text-sm font-bold tabular text-rose-200">−${fmt(m.totalCashOut)}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2x2 KPI Grid -->
+            <div class="grid grid-cols-2 gap-2">
+              <div ${interactive ? `onclick="goScreen('orders')"` : ''} class="creamies-card rounded-2xl p-2.5 cursor-pointer">
+                <div class="text-[11px] text-slate-500 font-medium">Sales Recorded</div>
+                <div class="text-sm font-extrabold tabular mt-0.5">${fmt(m.totalSales)}</div>
+                <div class="text-[10px] creamies-text font-semibold mt-0.5">${state.orders.length} orders · 3 flavors</div>
+              </div>
+              <div ${interactive ? `onclick="goScreen('credit')"` : ''} class="creamies-card rounded-2xl p-2.5 cursor-pointer">
+                <div class="text-[11px] text-slate-500 font-medium">Total Credit Owed</div>
+                <div class="text-sm font-extrabold tabular mt-0.5 text-amber-700">${fmt(m.totalCreditOwed)}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Incl. ${fmt(m.totalDebtBF)} Debt B/F</div>
+              </div>
+              <div ${interactive ? `onclick="goScreen('expenses')"` : ''} class="creamies-card rounded-2xl p-2.5 cursor-pointer">
+                <div class="text-[11px] text-slate-500 font-medium">Raw Materials Spend</div>
+                <div class="text-sm font-extrabold tabular mt-0.5 text-rose-700">${fmt(m.rawSpend)}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Milk, flavors, bottles</div>
+              </div>
+              <div ${interactive ? `onclick="goScreen('expenses')"` : ''} class="creamies-card rounded-2xl p-2.5 cursor-pointer">
+                <div class="text-[11px] text-slate-500 font-medium">Other Expenses</div>
+                <div class="text-sm font-extrabold tabular mt-0.5 text-slate-800">${fmt(m.opSpend)}</div>
+                <div class="text-[10px] text-slate-500 mt-0.5">Fuel, chiller, delivery</div>
+              </div>
+            </div>
+            ` : `
+            <div class="rounded-2xl creamies-primary-deep text-white p-4 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-sky-100 font-semibold">${activeUser}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/20">Staff Access</span>
+              </div>
+              <div class="text-lg font-extrabold">${state.orders.length} Orders · ${m.activePromos.length} Active Promos</div>
+              <div class="text-xs text-sky-100">Take Customer, Wholesale or Promo orders (with flavor splits), collect credit &amp; log spoilage.</div>
+            </div>
+            `}
+
+            <!-- Active Promo Quick Banner -->
+            ${topPromo ? `
+            <div class="creamies-card rounded-2xl p-3 flex items-center justify-between gap-2" style="background: linear-gradient(90deg, #E8F6FE 0%, #FFFFFF 100%);">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[10px] px-2 py-0.5 rounded-full creamies-primary text-white font-bold">ACTIVE SALE</span>
+                  <span class="text-xs font-bold truncate">${topPromo.name}</span>
+                </div>
+                <div class="text-[11px] text-slate-600 mt-0.5">
+                  <strong class="creamies-text tabular">${fmt(topPromo.promoPrice)}</strong> for ${topPromo.bundleQty}
+                  <span class="line-through text-slate-400 ml-1 tabular">${fmt(topPromo.regularPrice)}</span>
+                </div>
+              </div>
+              <button ${interactive ? `onclick="startPromoOrder('${topPromo.id}')"` : ''} class="px-2.5 py-1.5 rounded-xl creamies-primary text-white text-[11px] font-bold shrink-0 cursor-pointer">
+                Sell Deal →
+              </button>
+            </div>
+            ` : ''}
+
+            <!-- Flavor Stock Strip -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Chiller Stock by Flavor</span>
+                <button ${interactive ? `onclick="goScreen('promos')"` : ''} class="text-[11px] font-bold creamies-text cursor-pointer">${isOwner ? 'Manage Promos' : 'View Promos'}</button>
+              </div>
+              <div class="grid grid-cols-3 gap-1.5">
+                ${state.products.map(p => `
+                  <div class="rounded-xl p-2 text-center ${p.chipClass}">
+                    <div class="text-[11px] font-bold truncate">${p.flavor}</div>
+                    <div class="text-sm font-extrabold tabular mt-0.5">${p.stock}</div>
+                    <div class="text-[10px] opacity-80">${p.stock <= p.low ? 'Low stock' : 'bottles'}</div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-3 gap-2">
+              <button ${interactive ? `onclick="goScreen('new-sale')"` : ''} class="py-2.5 rounded-xl creamies-primary text-white text-xs font-bold cursor-pointer shadow-sm">+ New Sale</button>
+              <button ${interactive ? `onclick="goScreen('promos')"` : ''} class="py-2.5 rounded-xl creamies-card creamies-text text-xs font-bold cursor-pointer">Promos (${m.activePromos.length})</button>
+              <button ${interactive ? `onclick="goScreen('inventory')"` : ''} class="py-2.5 rounded-xl creamies-card text-slate-800 text-xs font-bold cursor-pointer">Spoilage (${m.totalSpoilt})</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'new-sale') {
+        const d = state.saleDraft;
+        const activePromos = state.promos.filter(p => p.active);
+        const selPromo = getPromo(d.promoId);
+        let regularTotal = 0, total = 0, promoPicked = 0, promoRequired = 0, flavorReady = true;
+
+        if (d.pricingMode === 'promo' && selPromo) {
+          promoRequired = selPromo.bundleQty * d.bundleCount;
+          promoPicked = state.products.reduce((s, p) => s + (d.promoFlavors[p.id] || 0), 0);
+          regularTotal = selPromo.regularPrice * d.bundleCount;
+          total = selPromo.promoPrice * d.bundleCount;
+          flavorReady = promoPicked === promoRequired;
+        } else {
+          const uPrice = p => d.pricingMode === 'wholesale' ? p.wholesale : p.retail;
+          total = state.products.reduce((s, p) => s + (d.cart[p.id] || 0) * uPrice(p), 0);
+          regularTotal = total;
+        }
+
+        const savings = Math.max(0, regularTotal - total);
+        const paidNow = d.paymentStatus === 'Paid' ? total : d.paymentStatus === 'Credit' ? 0 : Math.min(total, Number(d.partialAmount || 0));
+        const creditBal = Math.max(0, total - paidNow);
+
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-base font-extrabold">New Offline Sale</div>
+                <div class="text-[11px] text-slate-500">Customer, Wholesale, or Active Promo</div>
+              </div>
+              <input ${interactive ? `onchange="state.saleDraft.orderDate=this.value"` : 'disabled'} type="date" value="${d.orderDate}" class="text-[11px] font-semibold creamies-card rounded-lg px-2 py-1 text-slate-700" title="Supports backdating existing sales" />
+            </div>
+
+            <!-- Customer & 3-Way Pricing Mode -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2.5">
+              <select ${interactive ? `onchange="onSaleCustomerChange(this.value)"` : 'disabled'} class="w-full text-xs font-bold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2 text-slate-900">
+                ${state.customers.map(c => `<option value="${c.id}" ${d.customerId===c.id?'selected':''}>${c.name} (${c.type==='wholesale'?'Wholesale':'Customer'})</option>`).join('')}
+              </select>
+
+              <!-- 3-Way Pricing Mode -->
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-sky-100/70">
+                <button ${interactive ? `onclick="setSaleMode('retail')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${d.pricingMode==='retail' ? 'bg-white creamies-text shadow-sm' : 'text-slate-600'}">Customer</button>
+                <button ${interactive ? `onclick="setSaleMode('wholesale')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${d.pricingMode==='wholesale' ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600'}">Wholesale</button>
+                <button ${interactive ? `onclick="setSaleMode('promo')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${d.pricingMode==='promo' ? 'creamies-primary text-white shadow-sm' : 'text-slate-600'}">Promo Sale</button>
+              </div>
+            </div>
+
+            ${d.pricingMode === 'promo' ? `
+            <!-- PROMO SALE + MANDATORY FLAVOR BREAKDOWN -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2.5" style="border-color:#7DD3FC;">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-[11px] font-bold uppercase creamies-text">Active Sale Deal</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full promo-soft tabular">Save ${fmt(savings)}</span>
+              </div>
+
+              <select ${interactive ? `onchange="onPromoChange(this.value)"` : 'disabled'} class="w-full text-xs font-bold creamies-soft border border-sky-200 rounded-xl px-3 py-2 text-[#0B6FB5]">
+                ${activePromos.map(pr => `<option value="${pr.id}" ${selPromo && selPromo.id===pr.id?'selected':''}>${pr.name} — ${pr.bundleQty} for ${fmt(pr.promoPrice)} (Reg ${fmt(pr.regularPrice)})</option>`).join('')}
+              </select>
+
+              <!-- Bundle Multiplier -->
+              <div class="flex items-center justify-between bg-[#F2F9FE] rounded-xl px-3 py-2">
+                <span class="text-xs font-semibold text-slate-700">Number of Bundles</span>
+                <div class="flex items-center gap-2">
+                  <button ${interactive ? `onclick="adjustBundleCount(-1)"` : ''} class="w-6 h-6 rounded-lg bg-white border border-sky-200 font-bold text-xs cursor-pointer">−</button>
+                  <span class="text-xs font-extrabold tabular">${d.bundleCount}× (${promoRequired} bottles)</span>
+                  <button ${interactive ? `onclick="adjustBundleCount(1)"` : ''} class="w-6 h-6 rounded-lg creamies-primary text-white font-bold text-xs cursor-pointer">+</button>
+                </div>
+              </div>
+
+              <!-- Flavor Breakdown Picker (Vanilla / Strawberry / Coconut) -->
+              <div class="pt-1 space-y-2">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-bold text-slate-700">Choose Flavors in Promo</span>
+                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full tabular ${flavorReady ? 'paid-soft' : 'credit-soft'}">
+                    ${promoPicked} / ${promoRequired} ${flavorReady ? '✓ Ready' : 'needed'}
+                  </span>
+                </div>
+                ${state.products.map(p => {
+                  const qty = d.promoFlavors[p.id] || 0;
+                  return `
+                    <div class="flex items-center justify-between gap-2 py-1.5 border-b border-sky-50 last:border-0">
+                      <div class="flex items-center gap-2 min-w-0">
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${p.chipClass}">${p.flavor}</span>
+                        <span class="text-[11px] text-slate-400 tabular">${p.stock} left</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button ${interactive ? `onclick="adjustPromoFlavor('${p.id}', -1)"` : ''} class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">−</button>
+                        <span class="w-6 text-center text-xs font-extrabold tabular">${qty}</span>
+                        <button ${interactive ? `onclick="adjustPromoFlavor('${p.id}', 1, ${promoRequired})"` : ''} class="w-7 h-7 rounded-lg creamies-soft creamies-text font-bold text-sm cursor-pointer">+</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>
+            </div>
+            ` : `
+            <!-- REGULAR / WHOLESALE FLAVOR PICKER -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-500 uppercase">Select Flavors</span>
+                <span class="text-[11px] font-bold ${d.pricingMode==='wholesale'?'text-indigo-700':'creamies-text'}">
+                  ${d.pricingMode==='wholesale' ? 'Wholesale · ₦1,200/ea' : 'Customer · ₦1,500/ea'}
+                </span>
+              </div>
+              ${state.products.map(p => {
+                const qty = d.cart[p.id] || 0;
+                const price = d.pricingMode === 'wholesale' ? p.wholesale : p.retail;
+                return `
+                  <div class="flex items-center justify-between gap-2 py-1.5 border-b border-sky-50 last:border-0">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${p.chipClass}">${p.flavor}</span>
+                        <span class="text-[11px] text-slate-400">${p.size}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 tabular mt-0.5">${fmt(price)} · ${p.stock} in stock</div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button ${interactive ? `onclick="adjustCart('${p.id}', -1)"` : ''} class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">−</button>
+                      <span class="w-6 text-center text-xs font-extrabold tabular">${qty}</span>
+                      <button ${interactive ? `onclick="adjustCart('${p.id}', 1)"` : ''} class="w-7 h-7 rounded-lg creamies-soft creamies-text font-bold text-sm cursor-pointer">+</button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+            `}
+
+            <!-- Payment Capture -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2">
+              <div class="grid grid-cols-3 gap-1.5">
+                ${['Paid', 'Partial', 'Credit'].map(st => `
+                  <button ${interactive ? `onclick="setSalePayStatus('${st}')"` : ''} class="py-1.5 rounded-xl text-xs font-bold border cursor-pointer ${d.paymentStatus===st ? 'creamies-primary text-white border-transparent' : 'creamies-canvas text-slate-700 border-[#DCEEFB]'}">
+                    ${st === 'Credit' ? 'On Credit' : st}
+                  </button>`).join('')}
+              </div>
+
+              ${d.paymentStatus === 'Partial' ? `
+                <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-xl px-3 py-1.5">
+                  <span class="text-xs font-bold text-amber-800">Paid Now (₦)</span>
+                  <input ${interactive ? `oninput="setPartialAmount(this.value, ${total})"` : 'disabled'} type="number" value="${d.partialAmount}" class="w-24 text-right text-xs font-extrabold tabular bg-white border border-amber-300 rounded-lg px-2 py-1" />
+                </div>
+              ` : ''}
+
+              ${d.paymentStatus !== 'Credit' ? `
+                <div class="grid grid-cols-3 gap-1.5">
+                  ${['Cash', 'Bank Transfer', 'POS'].map(pm => `
+                    <button ${interactive ? `onclick="setSalePayMethod('${pm}')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer ${d.paymentMethod===pm ? 'bg-[#0F172A] text-white border-transparent' : 'bg-white text-slate-600 border-slate-200'}">${pm}</button>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Save Order Summary -->
+            <div class="rounded-2xl bg-[#0F172A] text-white p-3.5 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-300">
+                  Amount Made
+                  ${savings > 0 ? `<span class="line-through text-slate-400 ml-1 tabular">${fmt(regularTotal)}</span>` : ''}
+                </span>
+                <span class="text-base font-extrabold tabular">${fmt(total)}</span>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-300">
+                <span>Cash In: <strong id="${interactive ? 'sale-cash-now' : ''}" class="text-emerald-300 tabular">${fmt(paidNow)}</strong></span>
+                <span>Credit: <strong id="${interactive ? 'sale-credit-now' : ''}" class="text-amber-300 tabular">${fmt(creditBal)}</strong></span>
+              </div>
+              <button ${interactive ? `onclick="submitSale()"` : ''} class="w-full py-2.5 rounded-xl font-extrabold text-xs cursor-pointer transition ${flavorReady ? 'creamies-primary text-white hover:opacity-95' : 'bg-slate-700 text-slate-300'}">
+                ${flavorReady ? `Save Order (${fmt(total)})` : `Select ${promoRequired - promoPicked} more flavor(s) to save`}
+              </button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'orders') {
+        const list = state.orderFilter === 'all' ? state.orders : state.orders.filter(o => o.status === state.orderFilter);
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-base font-extrabold">Orders &amp; Sales</div>
+                <div class="text-[11px] text-slate-500">Per-sale revenue &amp; flavor breakdown</div>
+              </div>
+              <button ${interactive ? `onclick="goScreen('new-sale')"` : ''} class="px-3 py-1.5 rounded-xl creamies-primary text-white text-xs font-bold cursor-pointer">+ Sale</button>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto pb-1">
+              ${['all', 'Paid', 'Partial', 'Credit'].map(f => `
+                <button ${interactive ? `onclick="setOrderFilter('${f}')"` : ''} class="px-3 py-1 rounded-full text-xs font-bold whitespace-nowrap cursor-pointer ${state.orderFilter===f ? 'bg-[#0F172A] text-white' : 'creamies-card text-slate-600'}">
+                  ${f === 'all' ? 'All Sales' : f}
+                </button>`).join('')}
+            </div>
+
+            <div class="space-y-2.5">
+              ${list.map(o => {
+                const c = getCustomer(o.customerId);
+                const stCls = o.status === 'Paid' ? 'paid-soft' : o.status === 'Partial' ? 'credit-soft' : 'outflow-soft';
+                const modeBadge = o.pricingMode === 'promo'
+                  ? `<span class="text-[10px] px-1.5 py-0.5 rounded promo-soft font-bold">${o.promoName}</span>`
+                  : o.pricingMode === 'wholesale'
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded wholesale-soft font-bold">Wholesale</span>`
+                    : `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold">Customer</span>`;
+                return `
+                  <div class="creamies-card rounded-2xl p-3 space-y-2">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <span class="text-xs font-extrabold">${c.name}</span>
+                          ${modeBadge}
+                        </div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">${o.id} · ${o.date} · by ${o.by}</div>
+                      </div>
+                      <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${stCls} shrink-0">${o.status}</span>
+                    </div>
+
+                    <!-- Flavor Breakdown Chips -->
+                    <div class="flex flex-wrap gap-1">
+                      ${o.flavorSplit.map(fs => `
+                        <span class="text-[10px] px-2 py-0.5 rounded-lg font-bold ${flavorClass(fs.flavor)}">${fs.qty}× ${fs.flavor}</span>
+                      `).join('')}
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs pt-1 border-t border-sky-50">
+                      <div>
+                        <span class="text-slate-500">Made:</span>
+                        <strong class="tabular">${fmt(o.total)}</strong>
+                        ${o.discount > 0 ? `<span class="text-[10px] line-through text-slate-400 ml-1 tabular">${fmt(o.regularTotal)}</span>` : ''}
+                        ${o.balance > 0 ? `<span class="ml-1.5 text-amber-700 font-bold tabular">(${fmt(o.balance)} due)</span>` : ''}
+                      </div>
+                      <button ${interactive ? `onclick="toggleDelivery('${o.id}')"` : ''} class="text-[11px] font-bold px-2 py-0.5 rounded-lg cursor-pointer ${o.delivery==='Delivered'?'paid-soft':'bg-slate-100 text-slate-700'}">
+                        ${o.delivery}
+                      </button>
+                    </div>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'inventory') {
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-base font-extrabold">Inventory &amp; Batches</div>
+                <div class="text-[11px] text-slate-500">Flavor stock, batches built &amp; spoilage</div>
+              </div>
+              <button ${interactive ? `onclick="openBatchModal()"` : ''} class="px-3 py-1.5 rounded-xl creamies-primary text-white text-xs font-bold cursor-pointer">+ Batch</button>
+            </div>
+
+            <!-- Flavor Stock Cards (Incl. Opening Stock) -->
+            <div class="space-y-2">
+              ${state.products.map(p => `
+                <div class="creamies-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${p.chipClass}">${p.flavor}</span>
+                      <span class="text-[11px] text-slate-400">${p.size}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 tabular mt-1">
+                      Cust ${fmt(p.retail)} · Whs ${fmt(p.wholesale)} · Opening: ${p.openingStock}
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-base font-extrabold tabular ${p.stock<=p.low?'text-rose-600':'creamies-text'}">${p.stock}</div>
+                    <div class="text-[10px] font-semibold ${p.stock<=p.low?'text-rose-600':'text-slate-400'}">${p.stock<=p.low?'Low Stock':'Available'}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+
+            <!-- Production Batches & Spoilage -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-800">Batches Built (Spoilage Log)</span>
+                <span class="text-[10px] text-slate-400">Simple · No expiry</span>
+              </div>
+              ${state.batches.map(b => {
+                const p = getProduct(b.productId);
+                return `
+                  <div class="creamies-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5">
+                        <span class="text-xs font-extrabold">${b.code}</span>
+                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${p.chipClass}">${p.flavor}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${b.date} · by ${b.by}</div>
+                      <div class="flex items-center gap-1.5 mt-1.5 text-[11px] font-bold">
+                        <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 tabular">Built: ${b.produced}</span>
+                        <span class="px-2 py-0.5 rounded-md ${b.spoilt>0?'outflow-soft':'bg-slate-100 text-slate-500'} tabular">Spoilt: ${b.spoilt}</span>
+                      </div>
+                    </div>
+                    <button ${interactive ? `onclick="openSpoilageModal('${b.id}')"` : ''} class="px-2.5 py-2 rounded-xl outflow-soft text-[11px] font-extrabold shrink-0 cursor-pointer">
+                      Log Spoilage
+                    </button>
+                  </div>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'credit') {
+        const list = state.customerFilter === 'debtors' ? state.customers.filter(c => c.balance > 0) : state.customers;
+        const totalOwed = state.customers.reduce((s, c) => s + c.balance, 0);
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-base font-extrabold">Customers &amp; Credit</div>
+                <div class="text-[11px] text-slate-500">Existing debts (B/F) &amp; new credit</div>
+              </div>
+              ${isOwner ? `<button ${interactive ? `onclick="openDebtBFModal()"` : ''} class="px-2.5 py-1.5 rounded-xl creamies-card creamies-text text-[11px] font-bold cursor-pointer">+ Debt B/F</button>` : ''}
+            </div>
+
+            <div class="rounded-2xl bg-amber-50 border border-amber-200 p-3.5 flex items-center justify-between">
+              <div>
+                <div class="text-[10px] font-bold text-amber-800 uppercase">Total Credit Owed</div>
+                <div class="text-xl font-extrabold tabular text-amber-950 mt-0.5">${fmt(totalOwed)}</div>
+              </div>
+              <div class="text-right text-[11px] text-amber-900 font-medium">
+                <div>${state.customers.filter(c=>c.balance>0).length} debtors</div>
+                <div class="text-[10px] opacity-80">Incl. Existing B/F</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-1 p-1 rounded-xl bg-sky-100/70">
+              <button ${interactive ? `onclick="setCustomerFilter('all')"` : ''} class="py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.customerFilter==='all'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">All (${state.customers.length})</button>
+              <button ${interactive ? `onclick="setCustomerFilter('debtors')"` : ''} class="py-1.5 rounded-lg text-xs font-bold cursor-pointer ${state.customerFilter==='debtors'?'bg-white text-amber-800 shadow-sm':'text-slate-600'}">Owing (${state.customers.filter(c=>c.balance>0).length})</button>
+            </div>
+
+            <div class="space-y-2">
+              ${list.map(c => `
+                <div class="creamies-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-extrabold truncate">${c.name}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${c.type==='wholesale'?'wholesale-soft':'bg-slate-100 text-slate-600'}">${c.type==='wholesale'?'Wholesale':'Customer'}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 mt-0.5">${c.phone} ${c.debtBF>0 ? `· <span class="text-amber-700 font-semibold">B/F ${fmt(c.debtBF)}</span>` : ''}</div>
+                    <div class="text-xs font-extrabold tabular mt-1 ${c.balance>0?'text-amber-700':'text-emerald-700'}">
+                      ${c.balance > 0 ? `Owes ${fmt(c.balance)}` : 'Settled (₦0)'}
+                    </div>
+                  </div>
+                  ${c.balance > 0 ? `
+                    <button ${interactive ? `onclick="openRepayModal('${c.id}')"` : ''} class="px-3 py-2 rounded-xl creamies-primary text-white text-xs font-bold shrink-0 cursor-pointer">
+                      Collect ₦
+                    </button>
+                  ` : `<span class="px-2.5 py-1 rounded-full paid-soft text-[11px] font-bold">Clear</span>`}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'expenses') {
+        const list = state.expenseFilter === 'all' ? state.expenses : state.expenses.filter(e => e.group === state.expenseFilter);
+        const rawPct = m.totalCashOut > 0 ? Math.round((m.rawSpend / m.totalCashOut) * 100) : 0;
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-base font-extrabold">Expenses &amp; Outflow</div>
+                <div class="text-[11px] text-slate-500">Raw materials spend &amp; operating costs</div>
+              </div>
+              <button ${interactive ? `onclick="openExpenseModal()"` : ''} class="px-3 py-1.5 rounded-xl bg-rose-600 text-white text-xs font-bold cursor-pointer">+ Expense</button>
+            </div>
+
+            ${isOwner ? `
+            <div class="creamies-card rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-500 font-semibold">Total Cash Outflow</span>
+                <span class="text-base font-extrabold tabular text-rose-700">${fmt(m.totalCashOut)}</span>
+              </div>
+              <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden flex">
+                <div style="width:${rawPct}%" class="bg-rose-600 h-full"></div>
+                <div style="width:${100-rawPct}%" class="bg-amber-500 h-full"></div>
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-[11px]">
+                <div><span class="inline-block w-2 h-2 rounded-full bg-rose-600 mr-1"></span>Raw Mat.: <strong class="tabular">${fmt(m.rawSpend)}</strong></div>
+                <div><span class="inline-block w-2 h-2 rounded-full bg-amber-500 mr-1"></span>Other: <strong class="tabular">${fmt(m.opSpend)}</strong></div>
+              </div>
+            </div>
+            ` : `
+            <div class="creamies-card rounded-2xl p-3 text-xs text-slate-600">
+              Record daily raw material or operating costs. Full totals are visible to Owner.
+            </div>
+            `}
+
+            <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-sky-100/70">
+              <button ${interactive ? `onclick="setExpenseFilter('all')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${state.expenseFilter==='all'?'bg-white text-slate-900 shadow-sm':'text-slate-600'}">All</button>
+              <button ${interactive ? `onclick="setExpenseFilter('raw_material')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${state.expenseFilter==='raw_material'?'bg-white text-rose-700 shadow-sm':'text-slate-600'}">Raw Mat.</button>
+              <button ${interactive ? `onclick="setExpenseFilter('operating')"` : ''} class="py-1.5 rounded-lg text-[11px] font-bold cursor-pointer ${state.expenseFilter==='operating'?'bg-white text-amber-800 shadow-sm':'text-slate-600'}">Operating</button>
+            </div>
+
+            <div class="space-y-2">
+              ${list.map(e => `
+                <div class="creamies-card rounded-2xl p-3 flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-xs font-extrabold truncate">${e.category}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${e.group==='raw_material'?'outflow-soft':'credit-soft'}">${e.group==='raw_material'?'Raw':'Ops'}</span>
+                    </div>
+                    <div class="text-[11px] text-slate-500 truncate mt-0.5">${e.note} · ${e.date}</div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <div class="text-xs font-extrabold tabular text-rose-700">−${fmt(e.amount)}</div>
+                    <div class="text-[10px] text-slate-400">${e.method}</div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'promos') {
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <div class="text-base font-extrabold">Current Sales &amp; Promos</div>
+                <div class="text-[11px] text-slate-500">Create deals with flavor mix tracking</div>
+              </div>
+              ${isOwner ? `<button ${interactive ? `onclick="openPromoModal()"` : ''} class="px-3 py-1.5 rounded-xl creamies-primary text-white text-xs font-bold cursor-pointer">+ New Promo</button>` : ''}
+            </div>
+
+            <!-- Explanation Pill -->
+            <div class="rounded-2xl creamies-soft border border-sky-200 p-3 text-xs text-[#0B6FB5]">
+              <strong>How Promo Sales Work:</strong> When taking an order on an active sale, staff pick the exact <strong>Vanilla</strong>, <strong>Strawberry</strong> &amp; <strong>Coconut</strong> bottles so inventory stays 100% accurate.
+            </div>
+
+            <div class="space-y-2.5">
+              ${state.promos.map(pr => `
+                <div class="creamies-card rounded-2xl p-3.5 space-y-2.5 ${pr.active ? '' : 'opacity-65'}">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-1.5 flex-wrap">
+                        <span class="text-xs font-extrabold">${pr.name}</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${pr.active?'paid-soft':'bg-slate-100 text-slate-500'}">${pr.active?'Live':'Paused'}</span>
+                      </div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${pr.note}</div>
+                    </div>
+                    ${isOwner ? `
+                      <button ${interactive ? `onclick="togglePromoActive('${pr.id}')"` : ''} class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-sky-200 creamies-text cursor-pointer shrink-0">
+                        ${pr.active ? 'Pause' : 'Activate'}
+                      </button>
+                    ` : ''}
+                  </div>
+
+                  <div class="flex items-center justify-between bg-[#F2F9FE] rounded-xl px-3 py-2">
+                    <div>
+                      <div class="text-[10px] text-slate-500 font-semibold">${pr.bundleQty} Yoghurts Bundle</div>
+                      <div class="flex items-baseline gap-1.5">
+                        <span class="text-base font-extrabold creamies-text tabular">${fmt(pr.promoPrice)}</span>
+                        <span class="text-xs line-through text-slate-400 tabular">${fmt(pr.regularPrice)}</span>
+                      </div>
+                    </div>
+                    <div class="text-right">
+                      <span class="text-[10px] px-2 py-0.5 rounded-full promo-soft font-bold tabular">Save ${fmt(pr.regularPrice - pr.promoPrice)}</span>
+                      <div class="text-[10px] text-slate-500 mt-1">${pr.usedCount} orders sold</div>
+                    </div>
+                  </div>
+
+                  <div class="flex items-center justify-between pt-0.5">
+                    <div class="flex gap-1">
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold flv-vanilla">Vanilla</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold flv-strawberry">Strawberry</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded font-bold flv-coconut">Coconut</span>
+                    </div>
+                    ${pr.active ? `
+                      <button ${interactive ? `onclick="startPromoOrder('${pr.id}')"` : ''} class="text-[11px] font-extrabold creamies-text cursor-pointer">
+                        Take Order →
+                      </button>
+                    ` : ''}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (screenId === 'setup') {
+        const ledger = [
+          ...state.repayments.map(r => ({ type: 'in', title: `Repaid · ${getCustomer(r.customerId).name}`, sub: `${r.method} · ${r.date}`, amount: r.amount })),
+          ...state.orders.filter(o => o.paid > 0).map(o => ({ type: 'in', title: `Sale ${o.id} · ${getCustomer(o.customerId).name}`, sub: `${o.pricingMode==='promo'?o.promoName:o.pricingMode} · ${o.method}`, amount: o.paid })),
+          ...state.expenses.map(e => ({ type: 'out', title: e.category, sub: `${e.group==='raw_material'?'Raw Mat.':'Operating'} · ${e.date}`, amount: e.amount }))
+        ].slice(0, 5);
+
+        return `
+          <div class="space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-base font-extrabold">Ledger, Setup &amp; Team</div>
+                <div class="text-[11px] text-slate-500">Existing business balances &amp; 2 staff</div>
+              </div>
+              ${isOwner ? `<button ${interactive ? `onclick="showToast('Exported Creamies NGN report (CSV)')"` : ''} class="px-2.5 py-1.5 rounded-xl creamies-card text-xs font-bold creamies-text cursor-pointer">Export CSV</button>` : ''}
+            </div>
+
+            <!-- Existing Business Opening Setup Card -->
+            <div class="creamies-card rounded-2xl p-3.5 space-y-2" style="border-color:#7DD3FC;">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold creamies-text">Existing Business Opening Balances</span>
+                ${isOwner ? `<button ${interactive ? `onclick="openOpeningModal()"` : ''} class="text-[11px] font-bold px-2 py-0.5 rounded-lg creamies-soft creamies-text cursor-pointer">Edit</button>` : ''}
+              </div>
+              <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="rounded-xl creamies-canvas p-2">
+                  <div class="text-[10px] text-slate-500">Opening Cash B/F</div>
+                  <div class="font-extrabold tabular mt-0.5">${fmt(state.openingCashBF)}</div>
+                </div>
+                <div class="rounded-xl creamies-canvas p-2">
+                  <div class="text-[10px] text-slate-500">Cutover Date</div>
+                  <div class="font-extrabold tabular mt-0.5">${state.cutoverDate}</div>
+                </div>
+              </div>
+              <div class="text-[11px] text-slate-500">Opening chiller stock &amp; customer Debt B/F carry forward seamlessly into live totals.</div>
+            </div>
+
+            ${isOwner ? `
+            <div class="creamies-card rounded-2xl p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">Cash Inflow &amp; Outflow Ledger</span>
+                <span class="text-xs font-extrabold tabular creamies-text">${fmt(m.currentCashBalance)}</span>
+              </div>
+              <div class="divide-y divide-sky-50">
+                ${ledger.map(le => `
+                  <div class="py-1.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold truncate">${le.title}</div>
+                      <div class="text-[10px] text-slate-400">${le.sub}</div>
+                    </div>
+                    <div class="text-xs font-extrabold tabular shrink-0 ${le.type==='in'?'text-emerald-700':'text-rose-700'}">
+                      ${le.type==='in'?'+':'−'}${fmt(le.amount)}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+            ` : `
+            <div class="creamies-card rounded-2xl p-3 text-xs text-slate-600">
+              Full cash ledger &amp; opening cash setup are Owner-only.
+            </div>
+            `}
+
+            <!-- Team: 1 Owner + 2 Staff -->
+            <div class="creamies-card rounded-2xl p-3 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold">Creamies Team (3/3)</span>
+                <span class="text-[11px] creamies-text font-bold">Owner + 2 Staff</span>
+              </div>
+              ${state.users.map(u => `
+                <div class="flex items-center justify-between py-1 border-t border-sky-50 first:border-0">
+                  <div class="flex items-center gap-2">
+                    <div class="w-7 h-7 rounded-full ${u.role==='Owner'?'creamies-primary text-white':'bg-sky-100 creamies-text'} flex items-center justify-center text-xs font-extrabold">${u.name[0]}</div>
+                    <div>
+                      <div class="text-xs font-bold">${u.name}</div>
+                      <div class="text-[10px] text-slate-400">${u.role==='Owner'?'Full access, promos & cash ledger':'Orders, promos, repayments & spoilage'}</div>
+                    </div>
+                  </div>
+                  <span class="text-[10px] px-2 py-0.5 rounded-full paid-soft font-bold">Active</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }
+      return '';
+    }
+
+    function renderBottomNav(activeId, interactive) {
+      const items = [
+        { id: 'dashboard', label: 'Home', icon: 'M3 12l9-8 9 8v8a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z' },
+        { id: 'new-sale', label: 'Sale', icon: 'M12 5v14M5 12h14' },
+        { id: 'inventory', label: 'Stock', icon: 'M4 7l8-4 8 4-8 4-8-4zm0 5l8 4 8-4M4 17l8 4 8-4' },
+        { id: 'credit', label: 'Credit', icon: 'M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2m8-10a4 4 0 100-8 4 4 0 000 8z' },
+        { id: 'expenses', label: 'Spend', icon: 'M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6' }
+      ];
+      return items.map(it => {
+        const isAct = activeId === it.id || (['orders','promos','setup'].includes(activeId) && it.id === 'dashboard');
+        return `
+          <button ${interactive ? `onclick="goScreen('${it.id}')"` : ''} class="flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer ${isAct ? 'creamies-text' : 'text-slate-400'}">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="${it.icon}"/></svg>
+            <span class="text-[10px] font-bold mt-0.5">${it.label}</span>
+          </button>`;
+      }).join('');
+    }
+
+    // ==================== RENDER ARTBOARD CANVAS ====================
+    function renderArtboards() {
+      const grid = document.getElementById('artboard-grid');
+      grid.innerHTML = SCREENS.map(s => `
+        <div class="artboard-card flex flex-col items-center gap-2">
+          <div class="w-[344px] flex items-center justify-between px-1">
+            <div class="min-w-0 truncate">
+              <span class="text-xs font-mono text-[var(--muted-foreground)] mr-1">${s.num}</span>
+              <span class="text-xs font-bold">${s.title}</span>
+              <span class="text-xs text-[var(--muted-foreground)]"> · ${s.subtitle}</span>
+            </div>
+            <button onclick="openInPrototype('${s.id}')" class="text-xs font-bold text-[var(--link)] hover:underline cursor-pointer shrink-0 ml-2">
+              Try Live →
+            </button>
+          </div>
+          <div class="phone-frame fira" style="height: 675px;">
+            <div class="px-5 pt-2.5 pb-1.5 flex items-center justify-between text-[11px] font-bold bg-[#F2F9FE] text-[#111827] shrink-0">
+              <span>9:41</span>
+              <div class="w-16 h-3.5 rounded-full bg-[#0F172A]"></div>
+              <span class="px-1.5 py-0.5 rounded-full paid-soft text-[10px]">Synced</span>
+            </div>
+            <div class="flex-1 overflow-y-auto phone-scroll px-3.5 pb-4 pt-1">
+              ${renderScreen(s.id, false)}
+            </div>
+            <div class="bg-white border-t border-[#DCEEFB] px-1.5 py-1.5 grid grid-cols-5 gap-0.5 shrink-0">
+              ${renderBottomNav(s.id, false)}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== RENDER INTERACTIVE PROTOTYPE ====================
+    function renderPrototype() {
+      document.getElementById('proto-screen-body').innerHTML = renderScreen(state.activeScreen, true);
+      document.getElementById('proto-bottom-nav').innerHTML = renderBottomNav(state.activeScreen, true);
+
+      const sp = document.getElementById('proto-sync-pill');
+      if (state.offline) {
+        sp.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold credit-soft';
+        sp.textContent = state.pendingSync > 0 ? `Offline (${state.pendingSync})` : 'Offline';
+      } else {
+        sp.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold paid-soft';
+        sp.textContent = 'Synced';
+      }
+
+      ['owner', 'staff1', 'staff2'].forEach(r => {
+        const btn = document.getElementById('role-btn-' + r);
+        btn.className = 'px-2.5 py-2 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+          (state.role === r ? 'creamies-primary text-white border-transparent' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]');
+      });
+      document.getElementById('role-desc').textContent = state.role === 'owner'
+        ? 'Owner can create Promo Sales, edit Opening Cash/Debt B/F, view Net Cash Balance, and manage 2 Staff.'
+        : 'Staff can take Customer, Wholesale & active Promo orders (with flavor splits), collect repayments & log spoilage.';
+
+      const ob = document.getElementById('offline-toggle-btn');
+      ob.className = 'px-3 py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ' +
+        (state.offline ? 'credit-soft border-amber-300' : 'paid-soft border-emerald-300');
+      ob.textContent = state.offline ? `Offline (${state.pendingSync} queued)` : 'Online · Synced';
+
+      document.getElementById('proto-screen-pills').innerHTML = SCREENS.map(s => `
+        <button onclick="goScreen('${s.id}')" class="px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer transition ${state.activeScreen===s.id ? 'creamies-primary text-white border-transparent' : 'bg-[var(--background)] text-[var(--foreground)] border-[var(--border)]'}">
+          ${s.num} ${s.title}
+        </button>
+      `).join('');
+    }
+
+    // ==================== STUDIO ACTIONS ====================
+    function setStudioMode(mode) {
+      state.studioMode = mode;
+      ['canvas', 'prototype', 'system'].forEach(m => {
+        document.getElementById('view-' + m).classList.toggle('hidden', m !== mode);
+        const btn = document.getElementById('tab-' + m);
+        btn.className = 'studio-tab px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ' +
+          (m === mode ? 'bg-[var(--card)] text-[var(--foreground)] shadow-sm border border-[var(--border)]' : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]');
+      });
+      if (mode === 'canvas') renderArtboards();
+      if (mode === 'prototype') renderPrototype();
+    }
+
+    function openInPrototype(screenId) { state.activeScreen = screenId; setStudioMode('prototype'); }
+    function goScreen(screenId) { closeModal(); state.activeScreen = screenId; renderPrototype(); }
+    function setRole(role) { state.role = role; renderPrototype(); }
+    function trackSync() { if (state.offline) state.pendingSync += 1; }
+
+    function toggleOffline() {
+      state.offline = !state.offline;
+      if (!state.offline && state.pendingSync > 0) {
+        const n = state.pendingSync;
+        state.pendingSync = 0;
+        showToast(`Back online! Synced ${n} queued record${n>1?'s':''}.`);
+      }
+      renderPrototype();
+    }
+
+    function startPromoOrder(promoId) {
+      const pr = getPromo(promoId);
+      state.saleDraft.pricingMode = 'promo';
+      state.saleDraft.promoId = pr.id;
+      state.saleDraft.bundleCount = 1;
+      resetPromoFlavors(pr.bundleQty);
+      goScreen('new-sale');
+    }
+
+    function resetPromoFlavors(target) {
+      const v = Math.floor(target / 2);
+      const s = Math.floor((target - v) / 2);
+      const c = Math.max(0, target - v - s);
+      state.saleDraft.promoFlavors = { vanilla: v, strawberry: s, coconut: c };
+    }
+
+    function onSaleCustomerChange(custId) {
+      state.saleDraft.customerId = custId;
+      const c = getCustomer(custId);
+      if (state.saleDraft.pricingMode !== 'promo') {
+        state.saleDraft.pricingMode = c.type === 'wholesale' ? 'wholesale' : 'retail';
+      }
+      state.saleDraft.channel = c.type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp';
+      renderPrototype();
+    }
+
+    function setSaleMode(mode) {
+      state.saleDraft.pricingMode = mode;
+      if (mode === 'promo') {
+        const pr = getPromo(state.saleDraft.promoId);
+        if (pr) {
+          state.saleDraft.promoId = pr.id;
+          const totalPicked = state.products.reduce((s, p) => s + (state.saleDraft.promoFlavors[p.id] || 0), 0);
+          if (totalPicked !== pr.bundleQty * state.saleDraft.bundleCount) {
+            resetPromoFlavors(pr.bundleQty * state.saleDraft.bundleCount);
+          }
+        }
+      }
+      renderPrototype();
+    }
+
+    function onPromoChange(promoId) {
+      state.saleDraft.promoId = promoId;
+      state.saleDraft.bundleCount = 1;
+      const pr = getPromo(promoId);
+      if (pr) resetPromoFlavors(pr.bundleQty);
+      renderPrototype();
+    }
+
+    function adjustBundleCount(delta) {
+      const pr = getPromo(state.saleDraft.promoId);
+      state.saleDraft.bundleCount = Math.max(1, Math.min(10, state.saleDraft.bundleCount + delta));
+      resetPromoFlavors(pr.bundleQty * state.saleDraft.bundleCount);
+      renderPrototype();
+    }
+
+    function adjustPromoFlavor(pid, delta, maxTotal) {
+      const p = getProduct(pid);
+      const cur = state.saleDraft.promoFlavors[pid] || 0;
+      const sumOther = state.products.reduce((s, x) => x.id === pid ? s : s + (state.saleDraft.promoFlavors[x.id] || 0), 0);
+      const allowedMax = Math.min(p.stock, Math.max(0, maxTotal - sumOther));
+      state.saleDraft.promoFlavors[pid] = Math.max(0, Math.min(allowedMax, cur + delta));
+      renderPrototype();
+    }
+
+    function adjustCart(pid, delta) {
+      const p = getProduct(pid);
+      const cur = state.saleDraft.cart[pid] || 0;
+      state.saleDraft.cart[pid] = Math.max(0, Math.min(p.stock, cur + delta));
+      renderPrototype();
+    }
+
+    function setSalePayStatus(st) { state.saleDraft.paymentStatus = st; renderPrototype(); }
+    function setSalePayMethod(pm) { state.saleDraft.paymentMethod = pm; renderPrototype(); }
+    function setOrderFilter(f) { state.orderFilter = f; renderPrototype(); }
+    function setCustomerFilter(f) { state.customerFilter = f; renderPrototype(); }
+    function setExpenseFilter(f) { state.expenseFilter = f; renderPrototype(); }
+
+    function setPartialAmount(val, total) {
+      const amt = Math.max(0, Number(val || 0));
+      state.saleDraft.partialAmount = amt;
+      const paidNow = Math.min(total, amt);
+      const cred = Math.max(0, total - paidNow);
+      const cEl = document.getElementById('sale-cash-now');
+      const dEl = document.getElementById('sale-credit-now');
+      if (cEl) cEl.textContent = fmt(paidNow);
+      if (dEl) dEl.textContent = fmt(cred);
+    }
+
+    function submitSale() {
+      const d = state.saleDraft;
+      const byName = state.role === 'owner' ? 'Owner' : state.role === 'staff1' ? 'Chidi' : 'Blessing';
+      let flavorSplit = [], regularTotal = 0, total = 0, promoName = null;
+
+      if (d.pricingMode === 'promo') {
+        const pr = getPromo(d.promoId);
+        const req = pr.bundleQty * d.bundleCount;
+        const picked = state.products.reduce((s, p) => s + (d.promoFlavors[p.id] || 0), 0);
+        if (picked !== req) { showToast(`Pick exactly ${req} flavors (${picked}/${req} selected).`); return; }
+        flavorSplit = state.products.filter(p => (d.promoFlavors[p.id] || 0) > 0).map(p => ({ id: p.id, flavor: p.flavor, qty: d.promoFlavors[p.id] }));
+        regularTotal = pr.regularPrice * d.bundleCount;
+        total = pr.promoPrice * d.bundleCount;
+        promoName = d.bundleCount > 1 ? `${d.bundleCount}× ${pr.name}` : pr.name;
+        pr.usedCount += d.bundleCount;
+      } else {
+        const uPrice = p => d.pricingMode === 'wholesale' ? p.wholesale : p.retail;
+        flavorSplit = state.products.filter(p => (d.cart[p.id] || 0) > 0).map(p => ({ id: p.id, flavor: p.flavor, qty: d.cart[p.id] }));
+        if (flavorSplit.length === 0) { showToast('Add at least 1 yoghurt bottle.'); return; }
+        total = flavorSplit.reduce((s, fs) => s + fs.qty * uPrice(getProduct(fs.id)), 0);
+        regularTotal = total;
+      }
+
+      // Deduct each flavor's stock accurately
+      flavorSplit.forEach(fs => {
+        const p = getProduct(fs.id);
+        p.stock = Math.max(0, p.stock - fs.qty);
+      });
+
+      const paid = d.paymentStatus === 'Paid' ? total : d.paymentStatus === 'Credit' ? 0 : Math.min(total, Number(d.partialAmount || 0));
+      const balance = Math.max(0, total - paid);
+      const cust = getCustomer(d.customerId);
+      cust.balance += balance;
+
+      state.orders.unshift({
+        id: 'ORD-' + (205 + state.orders.length),
+        customerId: d.customerId,
+        pricingMode: d.pricingMode,
+        promoName,
+        channel: d.channel,
+        flavorSplit,
+        regularTotal,
+        discount: Math.max(0, regularTotal - total),
+        total,
+        paid,
+        balance,
+        status: balance === 0 ? 'Paid' : paid === 0 ? 'Credit' : 'Partial',
+        method: paid === 0 ? 'Credit' : d.paymentMethod,
+        delivery: 'Pending',
+        date: d.orderDate === '2026-12-06' ? 'Just now' : d.orderDate,
+        by: byName
+      });
+
+      trackSync();
+      state.activeScreen = 'orders';
+      renderPrototype();
+      showToast(`Saved ${fmt(total)} order! Flavor stock deducted.`);
+    }
+
+    function toggleDelivery(orderId) {
+      const o = state.orders.find(x => x.id === orderId);
+      if (!o) return;
+      o.delivery = o.delivery === 'Delivered' ? 'Pending' : 'Delivered';
+      trackSync();
+      renderPrototype();
+      showToast(`${o.id} marked ${o.delivery}`);
+    }
+
+    function togglePromoActive(promoId) {
+      const pr = state.promos.find(x => x.id === promoId);
+      if (!pr) return;
+      pr.active = !pr.active;
+      renderPrototype();
+      showToast(`${pr.name} is now ${pr.active ? 'Live' : 'Paused'}.`);
+    }
+
+    // ==================== MODALS ====================
+    function openModal(html) {
+      document.getElementById('proto-modal-sheet').innerHTML = html;
+      document.getElementById('proto-modal-overlay').classList.remove('hidden');
+    }
+    function closeModal() { document.getElementById('proto-modal-overlay').classList.add('hidden'); }
+
+    function openPromoModal() {
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Create Sales Promo Deal</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold block">Promo Name</label>
+            <input id="pr-name" type="text" value="Weekend 6-Pack Sale" class="w-full text-xs font-semibold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-bold block">Bottles in Deal</label>
+              <input id="pr-qty" type="number" min="1" value="6" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block">Sale Price (₦)</label>
+              <input id="pr-price" type="number" min="500" value="7800" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+            </div>
+          </div>
+          <div class="text-[11px] text-slate-500">Eligible flavors: Vanilla, Strawberry, Coconut (staff pick flavor mix per order).</div>
+          <button onclick="confirmNewPromo()" class="w-full py-2.5 rounded-xl creamies-primary text-white text-xs font-extrabold cursor-pointer">Publish Promo Deal</button>
+        </div>
+      `);
+    }
+
+    function confirmNewPromo() {
+      const name = document.getElementById('pr-name').value || 'Special Promo';
+      const qty = Math.max(1, Number(document.getElementById('pr-qty').value || 5));
+      const price = Math.max(100, Number(document.getElementById('pr-price').value || 6500));
+      const reg = qty * 1500;
+      state.promos.unshift({
+        id: 'promo-' + Date.now(),
+        name,
+        bundleQty: qty,
+        regularPrice: reg,
+        promoPrice: price,
+        note: `Mix any ${qty} (Vanilla, Strawberry, Coconut)`,
+        active: true,
+        usedCount: 0
+      });
+      closeModal();
+      renderPrototype();
+      showToast(`Promo "${name}" live! Ready on New Sale screen.`);
+    }
+
+    function openOpeningModal() {
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Edit Opening Balances</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div class="text-xs text-slate-500">Set your existing business cash balance as of your cutover date.</div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold block">Opening Cash on Hand / Bank (₦)</label>
+            <input id="open-cash" type="number" value="${state.openingCashBF}" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold block">Cutover Date</label>
+            <input id="open-date" type="date" value="${state.cutoverDate}" class="w-full text-xs font-semibold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <button onclick="confirmOpening()" class="w-full py-2.5 rounded-xl creamies-primary text-white text-xs font-extrabold cursor-pointer">Save Opening Setup</button>
+        </div>
+      `);
+    }
+
+    function confirmOpening() {
+      state.openingCashBF = Math.max(0, Number(document.getElementById('open-cash').value || 0));
+      state.cutoverDate = document.getElementById('open-date').value || state.cutoverDate;
+      closeModal();
+      renderPrototype();
+      showToast(`Opening Cash B/F updated to ${fmt(state.openingCashBF)}.`);
+    }
+
+    function openDebtBFModal() {
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Add Existing Customer Debt (B/F)</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div class="space-y-1">
+            <label class="text-xs font-bold block">Customer Name</label>
+            <input id="bf-name" type="text" placeholder="e.g. Chinedu Stores" class="w-full text-xs font-semibold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-bold block">Type</label>
+              <select id="bf-type" class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-2.5 py-2">
+                <option value="wholesale">Wholesale</option>
+                <option value="retail">Customer</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs font-bold block">Existing Debt (₦)</label>
+              <input id="bf-amt" type="number" value="12000" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+            </div>
+          </div>
+          <button onclick="confirmDebtBF()" class="w-full py-2.5 rounded-xl creamies-primary text-white text-xs font-extrabold cursor-pointer">Add Brought-Forward Debt</button>
+        </div>
+      `);
+    }
+
+    function confirmDebtBF() {
+      const name = document.getElementById('bf-name').value || 'Existing Customer';
+      const type = document.getElementById('bf-type').value;
+      const amt = Math.max(100, Number(document.getElementById('bf-amt').value || 0));
+      state.customers.unshift({ id: 'c' + Date.now(), name, phone: '0800 000 0000', type, debtBF: amt, balance: amt });
+      closeModal();
+      renderPrototype();
+      showToast(`Added ${name} with Debt B/F of ${fmt(amt)}.`);
+    }
+
+    function openSpoilageModal(batchId) {
+      const b = state.batches.find(x => x.id === batchId);
+      const p = getProduct(b.productId);
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Log Spoilage · ${b.code}</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div class="text-xs text-slate-500">${p.flavor} Yoghurt · Built: ${b.produced} · Spoilt so far: ${b.spoilt}</div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Units Spoilt from this Batch</label>
+            <input id="spoil-qty" type="number" min="1" value="2" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Reason</label>
+            <select class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2">
+              <option>Soured / Fermented</option>
+              <option>Leaking bottle / seal</option>
+              <option>Cooling issue</option>
+              <option>Spilled</option>
+            </select>
+          </div>
+          <button onclick="confirmSpoilage('${b.id}')" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Save Spoilage &amp; Deduct Stock</button>
+        </div>
+      `);
+    }
+
+    function confirmSpoilage(batchId) {
+      const qty = Math.max(1, Number(document.getElementById('spoil-qty').value || 1));
+      const b = state.batches.find(x => x.id === batchId);
+      const p = getProduct(b.productId);
+      b.spoilt += qty;
+      p.stock = Math.max(0, p.stock - qty);
+      trackSync();
+      closeModal();
+      renderPrototype();
+      showToast(`Logged ${qty} spoilt ${p.flavor} from ${b.code}.`);
+    }
+
+    function openBatchModal() {
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Log New Batch Built</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Flavor</label>
+            <select id="batch-prod" class="w-full text-xs font-semibold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2">
+              ${state.products.map(p => `<option value="${p.id}">${p.flavor} Yoghurt (${p.size})</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Quantity Produced</label>
+            <input id="batch-qty" type="number" min="1" value="30" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <button onclick="confirmNewBatch()" class="w-full py-2.5 rounded-xl creamies-primary text-white text-xs font-extrabold cursor-pointer">Add Batch to Chiller Stock</button>
+        </div>
+      `);
+    }
+
+    function confirmNewBatch() {
+      const pid = document.getElementById('batch-prod').value;
+      const qty = Math.max(1, Number(document.getElementById('batch-qty').value || 1));
+      const p = getProduct(pid);
+      p.stock += qty;
+      const by = state.role === 'owner' ? 'Owner' : state.role === 'staff1' ? 'Chidi' : 'Blessing';
+      state.batches.unshift({ id: 'b' + Date.now(), code: 'CRM-0612-' + String.fromCharCode(65 + state.batches.length), productId: pid, produced: qty, spoilt: 0, date: 'Just now', by });
+      trackSync();
+      closeModal();
+      renderPrototype();
+      showToast(`Added +${qty} ${p.flavor} bottles to stock.`);
+    }
+
+    function openRepayModal(custId) {
+      const c = getCustomer(custId);
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Collect Credit Repayment</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div class="text-xs text-slate-600">${c.name} · Owes <strong class="text-amber-700 tabular">${fmt(c.balance)}</strong></div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Amount Paid (₦)</label>
+            <input id="repay-amt" type="number" min="100" max="${c.balance}" value="${c.balance}" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Method</label>
+            <select id="repay-method" class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2">
+              <option>Bank Transfer</option><option>Cash</option><option>POS</option>
+            </select>
+          </div>
+          <button onclick="confirmRepay('${c.id}')" class="w-full py-2.5 rounded-xl creamies-primary text-white text-xs font-extrabold cursor-pointer">Save Repayment → Cash Inflow</button>
+        </div>
+      `);
+    }
+
+    function confirmRepay(custId) {
+      const c = getCustomer(custId);
+      const amt = Math.min(c.balance, Math.max(1, Number(document.getElementById('repay-amt').value || 0)));
+      const method = document.getElementById('repay-method').value;
+      c.balance = Math.max(0, c.balance - amt);
+      const by = state.role === 'owner' ? 'Owner' : state.role === 'staff1' ? 'Chidi' : 'Blessing';
+      state.repayments.unshift({ id: 'REP-' + Date.now(), customerId: custId, amount: amt, method, date: 'Just now', by });
+      trackSync();
+      closeModal();
+      renderPrototype();
+      showToast(`Collected ${fmt(amt)} from ${c.name}. Cash updated!`);
+    }
+
+    function openExpenseModal() {
+      openModal(`
+        <div class="space-y-3 text-slate-900">
+          <div class="flex items-center justify-between">
+            <div class="text-sm font-extrabold">Log Expense / Cash Outflow</div>
+            <button onclick="closeModal()" class="text-xs text-slate-400 font-bold cursor-pointer">Close</button>
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Expense Group</label>
+            <select id="exp-group" onchange="updateExpCats()" class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2">
+              <option value="raw_material">Raw Materials Purchase</option>
+              <option value="operating">Operating / Other Business Expense</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-bold block mb-1">Category</label>
+            <select id="exp-cat" class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2">
+              <option>Fresh / Powdered Milk</option>
+              <option>Vanilla, Strawberry &amp; Coconut Flavors</option>
+              <option>Starter Cultures &amp; Sugar</option>
+              <option>Bottles, Caps &amp; Creamies Labels</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="text-xs font-bold block mb-1">Amount (₦)</label>
+              <input id="exp-amt" type="number" value="12500" class="w-full text-sm font-extrabold tabular creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">Date</label>
+              <input id="exp-date" type="date" value="2026-12-06" class="w-full text-xs font-semibold creamies-canvas border border-[#DCEEFB] rounded-xl px-2 py-2" />
+            </div>
+          </div>
+          <input id="exp-note" type="text" placeholder="Supplier or quantity note (optional)" class="w-full text-xs creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2" />
+          <button onclick="confirmExpense()" class="w-full py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold cursor-pointer">Save Cash Outflow</button>
+        </div>
+      `);
+    }
+
+    function updateExpCats() {
+      const grp = document.getElementById('exp-group').value;
+      const opts = grp === 'raw_material'
+        ? ['Fresh / Powdered Milk', 'Vanilla, Strawberry & Coconut Flavors', 'Starter Cultures & Sugar', 'Bottles, Caps & Creamies Labels']
+        : ['Generator Fuel & Cold Storage', 'Delivery & Ice Packs', 'Staff Wages', 'Equipment & Maintenance', 'Rent & Misc'];
+      document.getElementById('exp-cat').innerHTML = opts.map(o => `<option>${o}</option>`).join('');
+    }
+
+    function confirmExpense() {
+      const group = document.getElementById('exp-group').value;
+      const category = document.getElementById('exp-cat').value;
+      const amount = Math.max(1, Number(document.getElementById('exp-amt').value || 0));
+      const date = document.getElementById('exp-date').value || 'Today';
+      const note = document.getElementById('exp-note').value || 'Logged via Creamies PWA';
+      const by = state.role === 'owner' ? 'Owner' : state.role === 'staff1' ? 'Chidi' : 'Blessing';
+      state.expenses.unshift({ id: 'EXP-' + Date.now(), group, category, amount, method: 'Cash', note, date, by });
+      trackSync();
+      closeModal();
+      renderPrototype();
+      showToast(`Expense logged: −${fmt(amount)} (${category})`);
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      document.getElementById('proto-toast-msg').textContent = msg;
+      document.getElementById('proto-toast').classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 3500);
+    }
+    function hideToast() { document.getElementById('proto-toast').classList.add('hidden'); }
+
+    function copyTokensJson() {
+      const tokens = {
+        brand: { name: "Creamies — Fresh & Tasty", currency: "NGN", symbol: "₦" },
+        typography: { fontFamily: "Fira Sans", weights: [400, 500, 600, 700, 800], numericStyle: "tabular-nums" },
+        color: {
+          primarySky: { value: "#1698E8" },
+          primaryDeep: { value: "#0B6FB5" },
+          iceCanvas: { value: "#F2F9FE" },
+          surfaceWhite: { value: "#FFFFFF" },
+          borderFrost: { value: "#DCEEFB" },
+          cashInEmerald: { value: "#059669" },
+          creditAmber: { value: "#D97706" },
+          outflowRose: { value: "#E11D48" },
+          flavorVanilla: { value: "#FEF9E7" },
+          flavorStrawberry: { value: "#FFF0F5" },
+          flavorCoconut: { value: "#ECFEFF" }
+        },
+        radius: { card: "16px", button: "12px", pill: "9999px" }
+      };
+      navigator.clipboard?.writeText(JSON.stringify(tokens, null, 2));
+      const btn = document.getElementById('copy-tokens-btn');
+      btn.textContent = 'Copied Creamies Tokens!';
+      setTimeout(() => { btn.textContent = 'Copy Figma Tokens (JSON)'; }, 2000);
+    }
+
+    setStudioMode('canvas');
+  </script>
+</body>
+</html>
