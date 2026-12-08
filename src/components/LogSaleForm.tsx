@@ -45,7 +45,8 @@ export function LogSaleForm({
   const allProducts = useLiveQuery(() => db.products.toArray(), []) ?? [];
   const products = useMemo(() => allProducts.filter((p) => p.is_active), [allProducts]);
   const customers = useLiveQuery(() => db.customers.orderBy('name').toArray(), []) ?? [];
-  const promos = useLiveQuery(() => db.promo_deals.toArray(), []) ?? [];
+  const rawPromos = useLiveQuery(() => db.promo_deals.toArray(), []);
+  const promos = useMemo(() => rawPromos ?? [], [rawPromos]);
 
   const [customerId, setCustomerId] = useState<string>(initialCustomerId ?? '');
   const [customerQuery, setCustomerQuery] = useState<string>('');
@@ -109,8 +110,9 @@ export function LogSaleForm({
     return () => document.removeEventListener('mousedown', handleOutsideClick);
   }, []);
 
-  // Keep selected promo valid when orderDate or activePromos change
+  // Keep selected promo valid once promo_deals have loaded from IndexedDB
   useEffect(() => {
+    if (rawPromos === undefined) return;
     if (activePromos.length === 0) {
       if (pricingMode === 'promo') {
         setPricingMode('retail');
@@ -121,7 +123,7 @@ export function LogSaleForm({
     if (!promoId || !activePromos.some((p) => p.id === promoId)) {
       setPromoId(activePromos[0].id);
     }
-  }, [promoId, activePromos, pricingMode]);
+  }, [rawPromos, promoId, activePromos, pricingMode]);
 
   const selectedCustomer = customers.find((c) => c.id === customerId);
   const trimmedQuery = customerQuery.trim();
