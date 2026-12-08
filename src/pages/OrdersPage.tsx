@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Ban, Plus, ReceiptText } from 'lucide-react';
+import { Ban, PencilLine, Plus, ReceiptText } from 'lucide-react';
 import { db } from '../db/dexieDb';
+import { EditSaleModal } from '../components/EditSaleModal';
 import { FlavorChip } from '../components/FlavorChip';
 import { ModalSheet } from '../components/ModalSheet';
 import { formatNgn } from '../services/calculations';
@@ -17,6 +18,7 @@ interface OrdersPageProps {
 export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPageProps) {
   const isOwner = activeProfile?.role === 'owner';
   const [filter, setFilter] = useState<'all' | PaymentStatus | 'voided'>('all');
+  const [editTarget, setEditTarget] = useState<Order | null>(null);
   const [voidTarget, setVoidTarget] = useState<Order | null>(null);
   const [voiding, setVoiding] = useState(false);
 
@@ -66,10 +68,10 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
     setVoiding(true);
     try {
       await dataRepo.voidOrder(voidTarget.id);
-      onNotify(`Voided ${voidTarget.order_code}. Stock, cash & credit reversed.`);
+      onNotify(`Cancelled ${voidTarget.order_code}. Bottles returned to stock & balances reversed.`);
       setVoidTarget(null);
     } catch (err: unknown) {
-      onNotify(err instanceof Error ? err.message : 'Could not void order.');
+      onNotify(err instanceof Error ? err.message : 'Could not cancel order.');
     } finally {
       setVoiding(false);
     }
@@ -103,7 +105,7 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
             { value: 'Partial', label: 'Part Paid' },
             { value: 'Credit', label: 'Unpaid' },
             ...(voidedOrders.length > 0
-              ? [{ value: 'voided' as const, label: `Voided (${voidedOrders.length})` }]
+              ? [{ value: 'voided' as const, label: `Cancelled (${voidedOrders.length})` }]
               : []),
           ] as Array<{ value: 'all' | PaymentStatus | 'voided'; label: string }>
         ).map((tab) => (
@@ -191,7 +193,7 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
                     }`}
                   >
                     {order.is_voided
-                      ? 'Voided'
+                      ? 'Cancelled'
                       : order.payment_status === 'Credit'
                         ? 'Unpaid'
                         : order.payment_status === 'Partial'
@@ -232,27 +234,38 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     {!order.is_voided ? (
-                      <button
-                        type="button"
-                        onClick={() => handleToggleDelivery(order)}
-                        className={`text-[11px] font-bold px-2.5 py-1 rounded-lg cursor-pointer transition ${
-                          order.delivery_status === 'Delivered'
-                            ? 'paid-soft'
-                            : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                        }`}
-                      >
-                        {order.delivery_status}
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleDelivery(order)}
+                          className={`text-[11px] font-bold px-2 py-1 rounded-lg cursor-pointer transition ${
+                            order.delivery_status === 'Delivered'
+                              ? 'paid-soft'
+                              : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                          }`}
+                        >
+                          {order.delivery_status}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditTarget(order)}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg creamies-soft creamies-text hover:bg-sky-200/70 transition cursor-pointer"
+                          title="Edit customer name or payment"
+                        >
+                          <PencilLine className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                      </>
                     ) : null}
-                    {isOwner && !order.is_voided ? (
+                    {!order.is_voided && (isOwner || order.delivery_status === 'Pending') ? (
                       <button
                         type="button"
                         onClick={() => setVoidTarget(order)}
                         className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg outflow-soft hover:brightness-95 transition cursor-pointer"
-                        title="Void mistaken order (audit-safe)"
+                        title="Cancel order if customer chooses not to buy"
                       >
                         <Ban className="w-3 h-3" />
-                        <span>Void</span>
+                        <span>Cancel</span>
                       </button>
                     ) : null}
                   </div>
@@ -263,31 +276,39 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
         </section>
       )}
 
-      {/* Owner Audit-Safe Void Order Confirmation Modal */}
+      {/* Edit Sale Modal (Customer Name & Payment) */}
+      <EditSaleModal
+        order={editTarget}
+        activeProfile={activeProfile}
+        onClose={() => setEditTarget(null)}
+        onSaved={onNotify}
+      />
+
+      {/* Cancel Order Confirmation Modal */}
       <ModalSheet
         open={voidTarget !== null}
-        title={voidTarget ? `Void Order ${voidTarget.order_code}?` : 'Void Order'}
-        subtitle="Audit-safe reversal — record stays in history as Voided"
+        title={voidTarget ? `Cancel Order ${voidTarget.order_code}?` : 'Cancel Order'}
+        subtitle="Use when a customer chooses not to buy — keeps an audit trail as Cancelled"
         onClose={() => setVoidTarget(null)}
       >
         {voidTarget ? (
           <div className="space-y-3">
             <div className="rounded-xl creamies-canvas border border-[#DCEEFB] p-3 text-xs text-slate-700 space-y-1.5">
               <div>
-                <strong>Sale Amount:</strong>{' '}
+                <strong>Order Amount:</strong>{' '}
                 <span className="tabular">{formatNgn(voidTarget.total_amount_ngn)}</span>
               </div>
-              <div>• Restores all yoghurt bottles from this order back to chiller stock.</div>
+              <div>• Returns all yoghurt bottles from this order back to chiller stock.</div>
               {voidTarget.amount_paid_ngn > 0 ? (
                 <div>
-                  • Removes <strong className="tabular">{formatNgn(voidTarget.amount_paid_ngn)}</strong>{' '}
-                  upfront cash from Cash Inflow.
+                  • Reverses <strong className="tabular">{formatNgn(voidTarget.amount_paid_ngn)}</strong>{' '}
+                  from Cash Inflow.
                 </div>
               ) : null}
               {voidTarget.balance_due_ngn > 0 ? (
                 <div>
-                  • Deducts <strong className="tabular">{formatNgn(voidTarget.balance_due_ngn)}</strong>{' '}
-                  from customer credit balance.
+                  • Removes <strong className="tabular">{formatNgn(voidTarget.balance_due_ngn)}</strong>{' '}
+                  from the customer&rsquo;s credit balance.
                 </div>
               ) : null}
             </div>
@@ -297,7 +318,7 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
                 onClick={() => setVoidTarget(null)}
                 className="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
               >
-                Cancel
+                Keep Order
               </button>
               <button
                 type="button"
@@ -305,7 +326,7 @@ export function OrdersPage({ activeProfile, onNavigate, onNotify }: OrdersPagePr
                 onClick={() => void handleConfirmVoid()}
                 className="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
               >
-                {voiding ? 'Voiding…' : 'Confirm Void Order'}
+                {voiding ? 'Cancelling…' : 'Confirm Cancel'}
               </button>
             </div>
           </div>

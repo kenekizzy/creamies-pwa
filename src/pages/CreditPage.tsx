@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  Ban,
   Banknote,
   BookOpen,
+  PencilLine,
   Plus,
   ShoppingBag,
   UserPlus,
   Users,
 } from 'lucide-react';
 import { db } from '../db/dexieDb';
+import { EditSaleModal } from '../components/EditSaleModal';
 import { FlavorChip } from '../components/FlavorChip';
 import { LogSaleForm } from '../components/LogSaleForm';
 import { ModalSheet } from '../components/ModalSheet';
@@ -85,6 +88,11 @@ export function CreditPage({ activeProfile, onNavigate, onNotify }: CreditPagePr
   const [repayError, setRepayError] = useState<string | null>(null);
   const [savingRepay, setSavingRepay] = useState(false);
 
+  // --- Edit / Cancel Logged Sale State ---
+  const [editOrderTarget, setEditOrderTarget] = useState<Order | null>(null);
+  const [cancelOrderTarget, setCancelOrderTarget] = useState<Order | null>(null);
+  const [cancellingOrder, setCancellingOrder] = useState(false);
+
   // --- Customer Credit Ledger Drawer State ---
   const [ledgerCustomerId, setLedgerCustomerId] = useState<string | null>(null);
   const ledgerCustomer = ledgerCustomerId ? customerMap.get(ledgerCustomerId) ?? null : null;
@@ -110,6 +118,22 @@ export function CreditPage({ activeProfile, onNavigate, onNotify }: CreditPagePr
         ? ` · +${formatNgn(order.balance_due_ngn)} credit`
         : ' · Paid in full';
     onNotify(`Saved ${order.order_code} (${formatNgn(order.total_amount_ngn)})${who}${creditNote}. Stock deducted!`);
+  };
+
+  const handleConfirmCancelOrder = async () => {
+    if (!cancelOrderTarget) return;
+    setCancellingOrder(true);
+    try {
+      await dataRepo.voidOrder(cancelOrderTarget.id);
+      onNotify(
+        `Cancelled ${cancelOrderTarget.order_code}. Bottles returned to stock & credit reversed.`
+      );
+      setCancelOrderTarget(null);
+    } catch (err: unknown) {
+      onNotify(err instanceof Error ? err.message : 'Could not cancel order.');
+    } finally {
+      setCancellingOrder(false);
+    }
   };
 
   const openCustomerModal = () => {
@@ -450,22 +474,37 @@ export function CreditPage({ activeProfile, onNavigate, onNotify }: CreditPagePr
                     })}
                   </div>
 
-                  <div className="flex items-center justify-between text-[11px] pt-1 border-t border-sky-50 tabular">
-                    <span className="text-slate-600">
+                  <div className="flex items-center justify-between gap-2 text-[11px] pt-1.5 border-t border-sky-50 tabular">
+                    <div className="text-slate-600 min-w-0">
                       Total: <strong className="text-slate-900">{formatNgn(order.total_amount_ngn)}</strong>
-                      {order.amount_paid_ngn > 0 ? (
-                        <span className="text-emerald-700 ml-1.5">
-                          Paid {formatNgn(order.amount_paid_ngn)}
+                      {order.balance_due_ngn > 0 ? (
+                        <span className="font-extrabold text-amber-700 ml-1.5">
+                          ({formatNgn(order.balance_due_ngn)} due)
                         </span>
+                      ) : (
+                        <span className="font-bold text-emerald-700 ml-1.5">Settled</span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setEditOrderTarget(order)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg creamies-soft creamies-text text-[10px] font-bold hover:bg-sky-200/70 transition cursor-pointer"
+                      >
+                        <PencilLine className="w-3 h-3" />
+                        <span>Edit</span>
+                      </button>
+                      {isOwner || order.delivery_status === 'Pending' ? (
+                        <button
+                          type="button"
+                          onClick={() => setCancelOrderTarget(order)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg outflow-soft text-[10px] font-bold hover:brightness-95 transition cursor-pointer"
+                        >
+                          <Ban className="w-3 h-3" />
+                          <span>Cancel</span>
+                        </button>
                       ) : null}
-                    </span>
-                    {order.balance_due_ngn > 0 ? (
-                      <span className="font-extrabold text-amber-700">
-                        +{formatNgn(order.balance_due_ngn)} credit
-                      </span>
-                    ) : (
-                      <span className="font-bold text-emerald-700">Settled</span>
-                    )}
+                    </div>
                   </div>
                 </div>
               );
@@ -783,6 +822,63 @@ export function CreditPage({ activeProfile, onNavigate, onNotify }: CreditPagePr
                   ))}
                 </div>
               )}
+            </div>
+          </div>
+        ) : null}
+      </ModalSheet>
+
+      {/* Modal 5: Edit Logged Sale */}
+      <EditSaleModal
+        order={editOrderTarget}
+        activeProfile={activeProfile}
+        onClose={() => setEditOrderTarget(null)}
+        onSaved={onNotify}
+      />
+
+      {/* Modal 6: Cancel Logged Sale Confirmation */}
+      <ModalSheet
+        open={cancelOrderTarget !== null}
+        title={cancelOrderTarget ? `Cancel Order ${cancelOrderTarget.order_code}?` : 'Cancel Order'}
+        subtitle="Customer chose not to buy — returns bottles to stock & reverses credit"
+        onClose={() => setCancelOrderTarget(null)}
+      >
+        {cancelOrderTarget ? (
+          <div className="space-y-3">
+            <div className="rounded-xl creamies-canvas border border-[#DCEEFB] p-3 text-xs text-slate-700 space-y-1">
+              <div>
+                <strong>Order Amount:</strong>{' '}
+                <span className="tabular">{formatNgn(cancelOrderTarget.total_amount_ngn)}</span>
+              </div>
+              <div>• Restores bottles back to available chiller stock.</div>
+              {cancelOrderTarget.amount_paid_ngn > 0 ? (
+                <div>
+                  • Reverses <strong className="tabular">{formatNgn(cancelOrderTarget.amount_paid_ngn)}</strong>{' '}
+                  from Cash Inflow.
+                </div>
+              ) : null}
+              {cancelOrderTarget.balance_due_ngn > 0 ? (
+                <div>
+                  • Removes <strong className="tabular">{formatNgn(cancelOrderTarget.balance_due_ngn)}</strong>{' '}
+                  from customer credit balance.
+                </div>
+              ) : null}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setCancelOrderTarget(null)}
+                className="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                Keep Order
+              </button>
+              <button
+                type="button"
+                disabled={cancellingOrder}
+                onClick={() => void handleConfirmCancelOrder()}
+                className="py-2.5 rounded-xl bg-rose-600 text-white text-xs font-extrabold hover:bg-rose-700 disabled:opacity-60 cursor-pointer"
+              >
+                {cancellingOrder ? 'Cancelling…' : 'Confirm Cancel'}
+              </button>
             </div>
           </div>
         ) : null}

@@ -141,6 +141,17 @@ export interface CreateOrderInput {
   recordedBy?: string;
 }
 
+export interface UpdateOrderInput {
+  orderId: string;
+  customerMode: 'keep' | 'rename' | 'switch' | 'clear';
+  customerId?: string;
+  customerName?: string;
+  paymentStatus: PaymentStatus;
+  partialAmountNgn?: number;
+  paymentMethod?: PaymentMethod;
+  recordedBy?: string;
+}
+
 export interface RecordRepaymentInput {
   customerId: string;
   amountNgn: number;
@@ -168,6 +179,8 @@ export interface UpdatePromoDealInput {
   bundleQty: number;
   promoPriceNgn: number;
   regularPriceNgn: number;
+  eligibleProductIds?: string[];
+  note?: string;
   startsAt?: string;
   endsAt?: string;
   isActive?: boolean;
@@ -820,6 +833,203 @@ export const dataRepo = {
   },
 
   /**
+   * Edit a logged order's customer (rename existing customer or switch/create customer)
+   * and payment details (Paid / Part Payment / Unpaid), reconciling customer credit
+   * balances and upfront Cash Inflow atomically.
+   */
+  async updateOrder(input: UpdateOrderInput): Promise<{ order: Order; customerName?: string }> {
+    return db.transaction(
+      'rw',
+      [db.orders, db.customers, db.payments, db.sync_queue],
+      async () => {
+        const existing = await db.orders.get(input.orderId);
+        if (!existing) throw new Error('Order not found.');
+        if (existing.is_voided) throw new Error('Cancelled orders cannot be edited.');
+
+        const totalAmount = existing.total_amount_ngn;
+        let nextPaid = 0;
+        if (input.paymentStatus === 'Paid') {
+          nextPaid = totalAmount;
+        } else if (input.paymentStatus === 'Credit') {
+          nextPaid = 0;
+        } else {
+          const partial = Math.max(0, Math.round(input.partialAmountNgn ?? 0));
+          nextPaid = Math.min(totalAmount, partial);
+        }
+
+        const nextBalance = Math.max(0, totalAmount - nextPaid);
+        const nextStatus: PaymentStatus =
+          nextBalance === 0 ? 'Paid' : nextPaid === 0 ? 'Credit' : 'Partial';
+        const nextMethod: PaymentMethod | undefined =
+          nextPaid > 0 ? input.paymentMethod ?? existing.payment_method ?? 'Cash' : undefined;
+
+        const prevCustomerId = existing.customer_id;
+        let nextCustomerId: string | undefined = prevCustomerId;
+        let nextCustomerName: string | undefined;
+        let renamedCustomer: { id: string; name: string } | undefined;
+        let createdCustomer: Customer | undefined;
+
+        if (input.customerMode === 'clear') {
+          nextCustomerId = undefined;
+        } else if (input.customerMode === 'rename' && prevCustomerId) {
+          const trimmed = input.customerName?.trim();
+          if (!trimmed) throw new Error('Customer name cannot be empty.');
+          const prevCust = await db.customers.get(prevCustomerId);
+          if (!prevCust) throw new Error('Customer not found.');
+          await db.customers.update(prevCust.id, { name: trimmed });
+          nextCustomerId = prevCust.id;
+          nextCustomerName = trimmed;
+          renamedCustomer = { id: prevCust.id, name: trimmed };
+        } else if (input.customerMode === 'switch') {
+          if (input.customerId) {
+            const target = await db.customers.get(input.customerId);
+            if (!target) throw new Error('Selected customer not found.');
+            nextCustomerId = target.id;
+            nextCustomerName = target.name;
+          } else {
+            const trimmed = input.customerName?.trim();
+            if (!trimmed) {
+              nextCustomerId = undefined;
+            } else {
+              const allCusts = await db.customers.toArray();
+              const exact = allCusts.find(
+                (c) => c.name.trim().toLowerCase() === trimmed.toLowerCase()
+              );
+              if (exact) {
+                nextCustomerId = exact.id;
+                nextCustomerName = exact.name;
+              } else {
+                createdCustomer = {
+                  id: createId(),
+                  name: trimmed,
+                  customer_type: existing.pricing_mode === 'wholesale' ? 'wholesale' : 'retail',
+                  opening_debt_bf_ngn: 0,
+                  current_balance_ngn: 0,
+                  created_at: new Date().toISOString(),
+                };
+                await db.customers.add(createdCustomer);
+                nextCustomerId = createdCustomer.id;
+                nextCustomerName = createdCustomer.name;
+              }
+            }
+          }
+        } else if (prevCustomerId) {
+          const prevCust = await db.customers.get(prevCustomerId);
+          nextCustomerName = prevCust?.name;
+        }
+
+        if (nextBalance > 0 && !nextCustomerId) {
+          throw new Error('A customer name is required for Part Payment or Unpaid (Credit) sales.');
+        }
+
+        // Reconcile customer credit balance(s)
+        const prevBalance = existing.balance_due_ngn;
+        if (prevCustomerId === nextCustomerId) {
+          if (nextCustomerId && nextBalance !== prevBalance) {
+            const cust = await db.customers.get(nextCustomerId);
+            if (cust) {
+              await db.customers.update(cust.id, {
+                current_balance_ngn: Math.max(0, cust.current_balance_ngn + (nextBalance - prevBalance)),
+              });
+            }
+          }
+        } else {
+          if (prevCustomerId && prevBalance > 0) {
+            const oldCust = await db.customers.get(prevCustomerId);
+            if (oldCust) {
+              await db.customers.update(oldCust.id, {
+                current_balance_ngn: Math.max(0, oldCust.current_balance_ngn - prevBalance),
+              });
+            }
+          }
+          if (nextCustomerId && nextBalance > 0) {
+            const newCust = await db.customers.get(nextCustomerId);
+            if (newCust) {
+              await db.customers.update(newCust.id, {
+                current_balance_ngn: newCust.current_balance_ngn + nextBalance,
+              });
+            }
+          }
+        }
+
+        // Reconcile upfront payment record for Cash Inflow accuracy
+        const linkedUpfront = await db.payments
+          .where('order_id')
+          .equals(existing.id)
+          .filter((p) => p.payment_type === 'order_upfront')
+          .first();
+
+        let upfrontPaymentId: string | undefined = linkedUpfront?.id;
+        if (nextPaid > 0) {
+          if (linkedUpfront) {
+            await db.payments.update(linkedUpfront.id, {
+              customer_id: nextCustomerId,
+              amount_ngn: nextPaid,
+              payment_method: nextMethod ?? 'Cash',
+            });
+          } else {
+            const now = new Date().toISOString();
+            const newPay: Payment = {
+              id: createId(),
+              customer_id: nextCustomerId,
+              order_id: existing.id,
+              amount_ngn: nextPaid,
+              payment_method: nextMethod ?? 'Cash',
+              payment_type: 'order_upfront',
+              note: `Upfront payment for ${existing.order_code}`,
+              paid_at: `${existing.order_date}T${now.slice(11)}`,
+              recorded_by: input.recordedBy ?? existing.recorded_by,
+            };
+            await db.payments.add(newPay);
+            upfrontPaymentId = newPay.id;
+          }
+        } else if (linkedUpfront) {
+          await db.payments.delete(linkedUpfront.id);
+          upfrontPaymentId = undefined;
+        }
+
+        const updatedOrder: Order = {
+          ...existing,
+          customer_id: nextCustomerId,
+          amount_paid_ngn: nextPaid,
+          balance_due_ngn: nextBalance,
+          payment_status: nextStatus,
+          payment_method: nextMethod,
+        };
+        await db.orders.put(updatedOrder);
+
+        if (createdCustomer) {
+          await db.sync_queue.add(
+            buildSyncItem('UPSERT_CUSTOMER', {
+              customer_id: createdCustomer.id,
+              name: createdCustomer.name,
+              phone: null,
+              customer_type: createdCustomer.customer_type,
+              address: null,
+              opening_debt_bf_ngn: 0,
+            })
+          );
+        }
+
+        await db.sync_queue.add(
+          buildSyncItem('UPDATE_ORDER', {
+            order_id: updatedOrder.id,
+            customer_id: nextCustomerId ?? null,
+            renamed_customer: renamedCustomer ?? null,
+            amount_paid_ngn: nextPaid,
+            balance_due_ngn: nextBalance,
+            payment_status: nextStatus,
+            payment_method: nextMethod ?? null,
+            upfront_payment_id: upfrontPaymentId ?? null,
+          })
+        );
+
+        return { order: updatedOrder, customerName: nextCustomerName };
+      }
+    );
+  },
+
+  /**
    * Audit-safe soft-void an order (Owner only):
    * - Sets order.is_voided = true & delivery_status = 'Cancelled' (no hard delete)
    * - Restores flavor stock_available for each order item
@@ -1020,16 +1230,26 @@ export const dataRepo = {
       const nextActive =
         endsAt && endsAt < today ? false : (input.isActive ?? existing.is_active);
 
+      const nextEligible =
+        input.eligibleProductIds && input.eligibleProductIds.length > 0
+          ? input.eligibleProductIds
+          : existing.eligible_product_ids;
+
       const updated: PromoDeal = {
         ...existing,
         name: trimmedName,
         bundle_qty: qty,
         promo_price_ngn: promoPrice,
         regular_price_ngn: regularPrice,
+        eligible_product_ids: nextEligible,
         starts_at: startsAt,
         ends_at: endsAt,
         is_active: nextActive,
-        note: `Mix any ${qty} bottles (Vanilla, Strawberry, Coconut) — Save ₦${(regularPrice - promoPrice).toLocaleString('en-NG')}`,
+        note:
+          input.note !== undefined
+            ? input.note.trim() || undefined
+            : existing.note ??
+              `Mix any ${qty} bottles — Save ₦${(regularPrice - promoPrice).toLocaleString('en-NG')}`,
       };
 
       await db.promo_deals.put(updated);

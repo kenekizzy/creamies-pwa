@@ -181,6 +181,7 @@ export type SyncMutationType =
   | 'UPSERT_PROMO'
   | 'UPSERT_CUSTOMER'
   | 'CREATE_ORDER'
+  | 'UPDATE_ORDER'
   | 'VOID_ORDER'
   | 'UPDATE_DELIVERY_STATUS'
   | 'RECORD_REPAYMENT'

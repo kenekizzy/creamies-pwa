@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { AlertCircle, CheckCircle2, UserPlus } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Search, UserPlus, X } from 'lucide-react';
 import { db } from '../db/dexieDb';
 import { FlavorChip } from './FlavorChip';
 import { formatNgn, isPromoLiveOnDate } from '../services/calculations';
 import { dataRepo } from '../services/dataRepo';
 import type {
+  Customer,
   CustomerType,
   Order,
   OrderChannel,
@@ -47,6 +48,10 @@ export function LogSaleForm({
   const promos = useLiveQuery(() => db.promo_deals.toArray(), []) ?? [];
 
   const [customerId, setCustomerId] = useState<string>(initialCustomerId ?? '');
+  const [customerQuery, setCustomerQuery] = useState<string>('');
+  const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
+  const comboRef = useRef<HTMLDivElement | null>(null);
+  const prefilledCustomerRef = useRef<string | undefined>(undefined);
   const [pricingMode, setPricingMode] = useState<PricingMode>(
     initialPricingMode ?? (initialPromoId ? 'promo' : 'retail')
   );
@@ -73,17 +78,36 @@ export function LogSaleForm({
   const [newCustType, setNewCustType] = useState<CustomerType>('retail');
   const [creatingCust, setCreatingCust] = useState(false);
 
-  // Sync initialCustomerId when launched for a specific customer
+  // Sync initialCustomerId once when launched for a specific customer (never fight user typing)
   useEffect(() => {
-    if (initialCustomerId) {
-      setCustomerId(initialCustomerId);
-      const match = customers.find((c) => c.id === initialCustomerId);
-      if (match && !initialPricingMode && !initialPromoId) {
+    if (!initialCustomerId) {
+      prefilledCustomerRef.current = undefined;
+      return;
+    }
+    if (prefilledCustomerRef.current === initialCustomerId) return;
+
+    const match = customers.find((c) => c.id === initialCustomerId);
+    if (match) {
+      prefilledCustomerRef.current = initialCustomerId;
+      setCustomerId(match.id);
+      setCustomerQuery(match.name);
+      if (!initialPricingMode && !initialPromoId) {
         setPricingMode(match.customer_type === 'wholesale' ? 'wholesale' : 'retail');
         setChannel(match.customer_type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp');
       }
     }
   }, [initialCustomerId, customers, initialPricingMode, initialPromoId]);
+
+  // Close customer suggestions dropdown when clicking outside
+  useEffect(() => {
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (comboRef.current && !comboRef.current.contains(event.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, []);
 
   // Keep selected promo valid when orderDate or activePromos change
   useEffect(() => {
@@ -100,20 +124,68 @@ export function LogSaleForm({
   }, [promoId, activePromos, pricingMode]);
 
   const selectedCustomer = customers.find((c) => c.id === customerId);
+  const trimmedQuery = customerQuery.trim();
+  const matchingCustomers = useMemo(() => {
+    if (!trimmedQuery) return customers.slice(0, 8);
+    const q = trimmedQuery.toLowerCase();
+    return customers
+      .filter(
+        (c) =>
+          c.name.toLowerCase().includes(q) || (c.phone && c.phone.toLowerCase().includes(q))
+      )
+      .slice(0, 8);
+  }, [customers, trimmedQuery]);
+
+  const exactCustomerMatch = useMemo(() => {
+    if (!trimmedQuery) return undefined;
+    const q = trimmedQuery.toLowerCase();
+    return customers.find((c) => c.name.trim().toLowerCase() === q);
+  }, [customers, trimmedQuery]);
+
+  const hasCustomerSpecified = Boolean(customerId || trimmedQuery);
+
   const selectedPromo =
     activePromos.find((p) => p.id === promoId) ?? activePromos[0] ?? undefined;
 
+  const promoEligibleProducts = useMemo(() => {
+    if (!selectedPromo || selectedPromo.eligible_product_ids.length === 0) return products;
+    const allowed = new Set(selectedPromo.eligible_product_ids);
+    const filtered = products.filter((p) => allowed.has(p.id));
+    return filtered.length > 0 ? filtered : products;
+  }, [products, selectedPromo]);
+
   const totalStockAll = products.reduce((sum, p) => sum + p.stock_available, 0);
 
-  const handleCustomerChange = (nextId: string) => {
-    setCustomerId(nextId);
+  const handleSelectCustomer = (cust: Customer) => {
+    setCustomerId(cust.id);
+    setCustomerQuery(cust.name);
+    setDropdownOpen(false);
+    setAddingCustomer(false);
     setError(null);
-    const cust = customers.find((c) => c.id === nextId);
-    if (cust) {
+    if (pricingMode !== 'promo') {
+      setPricingMode(cust.customer_type === 'wholesale' ? 'wholesale' : 'retail');
+    }
+    setChannel(cust.customer_type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp');
+  };
+
+  const handleCustomerInputChange = (value: string) => {
+    setCustomerQuery(value);
+    setDropdownOpen(true);
+    setError(null);
+    const trimmed = value.trim().toLowerCase();
+    if (!trimmed) {
+      setCustomerId('');
+      return;
+    }
+    const exact = customers.find((c) => c.name.trim().toLowerCase() === trimmed);
+    if (exact) {
+      setCustomerId(exact.id);
       if (pricingMode !== 'promo') {
-        setPricingMode(cust.customer_type === 'wholesale' ? 'wholesale' : 'retail');
+        setPricingMode(exact.customer_type === 'wholesale' ? 'wholesale' : 'retail');
       }
-      setChannel(cust.customer_type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp');
+      setChannel(exact.customer_type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp');
+    } else {
+      setCustomerId('');
     }
   };
 
@@ -130,11 +202,7 @@ export function LogSaleForm({
         phone: newCustPhone,
         customerType: newCustType,
       });
-      setCustomerId(created.id);
-      if (pricingMode !== 'promo') {
-        setPricingMode(created.customer_type === 'wholesale' ? 'wholesale' : 'retail');
-      }
-      setChannel(created.customer_type === 'wholesale' ? 'Wholesale Shop' : 'WhatsApp');
+      handleSelectCustomer(created);
       setNewCustName('');
       setNewCustPhone('');
       setAddingCustomer(false);
@@ -147,7 +215,10 @@ export function LogSaleForm({
 
   // Calculations
   const promoRequired = selectedPromo ? selectedPromo.bundle_qty * bundleCount : 0;
-  const promoPicked = products.reduce((sum, p) => sum + (promoFlavors[p.id] || 0), 0);
+  const promoPicked = promoEligibleProducts.reduce(
+    (sum, p) => sum + (promoFlavors[p.id] || 0),
+    0
+  );
 
   let regularTotal = 0;
   let totalAmount = 0;
@@ -165,7 +236,7 @@ export function LogSaleForm({
   }
 
   const savings = Math.max(0, regularTotal - totalAmount);
-  const selectedItems = products
+  const selectedItems = (pricingMode === 'promo' ? promoEligibleProducts : products)
     .map((p) => ({
       product: p,
       quantity: pricingMode === 'promo' ? promoFlavors[p.id] || 0 : cart[p.id] || 0,
@@ -188,7 +259,7 @@ export function LogSaleForm({
     !saving &&
     totalSelectedBottles > 0 &&
     isPromoReady &&
-    (creditAdded === 0 || Boolean(customerId));
+    (creditAdded === 0 || hasCustomerSpecified);
 
   const adjustCart = (productId: string, delta: number, maxStock: number) => {
     setError(null);
@@ -232,15 +303,28 @@ export function LogSaleForm({
       setError(`Select exactly ${promoRequired} bottle(s) across flavors (${promoPicked}/${promoRequired}).`);
       return;
     }
-    if (creditAdded > 0 && !customerId) {
-      setError('Select or add a customer for Part Payment or Unpaid (Credit) sales.');
+    if (creditAdded > 0 && !hasCustomerSpecified) {
+      setError('Type or select a customer name for Part Payment or Unpaid (Credit) sales.');
       return;
     }
 
     setSaving(true);
     try {
+      let resolvedCustomerId = customerId || exactCustomerMatch?.id;
+      let resolvedCustomerName = selectedCustomer?.name ?? exactCustomerMatch?.name;
+
+      // If user typed a brand-new customer name directly, create the customer seamlessly
+      if (!resolvedCustomerId && trimmedQuery) {
+        const created = await dataRepo.createCustomer({
+          name: trimmedQuery,
+          customerType: pricingMode === 'wholesale' ? 'wholesale' : 'retail',
+        });
+        resolvedCustomerId = created.id;
+        resolvedCustomerName = created.name;
+      }
+
       const order = await dataRepo.createOrder({
-        customerId: customerId || undefined,
+        customerId: resolvedCustomerId,
         pricingMode,
         promoDealId: pricingMode === 'promo' ? selectedPromo?.id : undefined,
         bundleCount: pricingMode === 'promo' ? bundleCount : 1,
@@ -260,7 +344,11 @@ export function LogSaleForm({
       setCart({});
       setPromoFlavors({});
       setPartialAmount('');
-      onSaved(order, selectedCustomer?.name);
+      if (!initialCustomerId) {
+        setCustomerId('');
+        setCustomerQuery('');
+      }
+      onSaved(order, resolvedCustomerName);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Could not save order.');
     } finally {
@@ -300,15 +388,24 @@ export function LogSaleForm({
       <div className="creamies-card rounded-2xl p-3 space-y-2.5">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="sale-customer" className="text-[11px] font-bold text-slate-600">
-            Customer {paymentStatus !== 'Paid' ? '(Required for Credit)' : '(Optional)'}
+            Customer Name {paymentStatus !== 'Paid' ? '(Required for Credit)' : '(Optional)'}
           </label>
           <button
             type="button"
-            onClick={() => setAddingCustomer((prev) => !prev)}
+            onClick={() => {
+              setAddingCustomer((prev) => {
+                const next = !prev;
+                if (next && trimmedQuery && !selectedCustomer) {
+                  setNewCustName(trimmedQuery);
+                }
+                return next;
+              });
+              setDropdownOpen(false);
+            }}
             className="inline-flex items-center gap-1 text-[11px] font-bold creamies-text hover:underline cursor-pointer"
           >
             <UserPlus className="w-3 h-3" />
-            <span>{addingCustomer ? 'Cancel' : '+ New Customer'}</span>
+            <span>{addingCustomer ? 'Cancel' : '+ Details'}</span>
           </button>
         </div>
 
@@ -348,20 +445,112 @@ export function LogSaleForm({
             </button>
           </div>
         ) : (
-          <select
-            id="sale-customer"
-            value={customerId}
-            onChange={(e) => handleCustomerChange(e.target.value)}
-            className="w-full text-xs font-bold creamies-canvas border border-[#DCEEFB] rounded-xl px-3 py-2 text-slate-900"
-          >
-            <option value="">Walk-in Customer (Paid Only)</option>
-            {customers.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name} ({c.customer_type === 'wholesale' ? 'Wholesale' : 'Customer'})
-                {c.current_balance_ngn > 0 ? ` — Owes ${formatNgn(c.current_balance_ngn)}` : ''}
-              </option>
-            ))}
-          </select>
+          <div ref={comboRef} className="relative">
+            <div className="relative flex items-center">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 pointer-events-none" />
+              <input
+                id="sale-customer"
+                type="text"
+                autoComplete="off"
+                placeholder="Type name or pick existing (blank = Walk-in)"
+                value={customerQuery}
+                onFocus={() => setDropdownOpen(true)}
+                onChange={(e) => handleCustomerInputChange(e.target.value)}
+                className="w-full pl-8 pr-8 py-2 text-xs font-bold creamies-canvas border border-[#DCEEFB] rounded-xl text-slate-900 focus:outline-none focus:border-[#1698E8]"
+              />
+              {customerQuery ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCustomerQuery('');
+                    setCustomerId('');
+                    setDropdownOpen(true);
+                  }}
+                  className="absolute right-2.5 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Clear customer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              ) : null}
+            </div>
+
+            {/* Selected / New Customer Status Hint */}
+            {selectedCustomer ? (
+              <div className="mt-1 flex items-center justify-between text-[10px] px-1">
+                <span className="text-emerald-700 font-bold">
+                  Existing {selectedCustomer.customer_type === 'wholesale' ? 'Wholesale' : 'Customer'} selected
+                </span>
+                {selectedCustomer.current_balance_ngn > 0 ? (
+                  <span className="text-amber-700 font-bold tabular">
+                    Owes {formatNgn(selectedCustomer.current_balance_ngn)}
+                  </span>
+                ) : null}
+              </div>
+            ) : trimmedQuery ? (
+              <div className="mt-1 text-[10px] px-1 creamies-text font-semibold">
+                New customer &ldquo;{trimmedQuery}&rdquo; — will be saved automatically with this sale
+              </div>
+            ) : null}
+
+            {/* Matching Existing Customers Dropdown */}
+            {dropdownOpen ? (
+              <div className="absolute left-0 right-0 top-full mt-1 z-30 rounded-xl bg-white border border-[#DCEEFB] shadow-lg max-h-48 overflow-y-auto divide-y divide-sky-50">
+                {matchingCustomers.map((c) => {
+                  const isSelected = c.id === customerId;
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => handleSelectCustomer(c)}
+                      className={`w-full px-3 py-2 flex items-center justify-between gap-2 text-left text-xs transition cursor-pointer ${
+                        isSelected ? 'creamies-soft' : 'hover:bg-sky-50/70'
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-slate-900 truncate">{c.name}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {c.customer_type === 'wholesale' ? 'Wholesale' : 'Customer'}
+                          {c.phone ? ` · ${c.phone}` : ''}
+                        </div>
+                      </div>
+                      {c.current_balance_ngn > 0 ? (
+                        <span className="text-[10px] font-bold text-amber-700 tabular shrink-0">
+                          Owes {formatNgn(c.current_balance_ngn)}
+                        </span>
+                      ) : (
+                        <span className="text-[10px] font-semibold text-emerald-700 shrink-0">
+                          Select
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+
+                {trimmedQuery && !exactCustomerMatch ? (
+                  <button
+                    type="button"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      setNewCustName(trimmedQuery);
+                      setAddingCustomer(true);
+                      setDropdownOpen(false);
+                    }}
+                    className="w-full px-3 py-2 flex items-center gap-1.5 text-left text-xs font-bold creamies-text hover:bg-sky-50 cursor-pointer"
+                  >
+                    <UserPlus className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">Add &ldquo;{trimmedQuery}&rdquo; with phone/type…</span>
+                  </button>
+                ) : null}
+
+                {matchingCustomers.length === 0 && !trimmedQuery ? (
+                  <div className="px-3 py-2.5 text-[11px] text-slate-400">
+                    No saved customers yet — just type a name above!
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
         )}
 
         {/* Date & Channel */}
@@ -503,7 +692,7 @@ export function LogSaleForm({
               </span>
             </div>
 
-            {products.map((product) => {
+            {promoEligibleProducts.map((product) => {
               const qty = promoFlavors[product.id] || 0;
               const outOfStock = product.stock_available === 0;
               return (
@@ -512,7 +701,13 @@ export function LogSaleForm({
                   className="flex items-center justify-between gap-2 py-1.5 border-b border-sky-50 last:border-0"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <FlavorChip flavor={product.flavor} />
+                    <FlavorChip
+                      flavor={
+                        product.size_label !== '500ml'
+                          ? `${product.flavor} (${product.size_label})`
+                          : product.flavor
+                      }
+                    />
                     <span
                       className={`text-[11px] tabular ${
                         outOfStock ? 'text-rose-600 font-bold' : 'text-slate-400'
@@ -730,8 +925,8 @@ export function LogSaleForm({
               ? `Select ${promoRequired - promoPicked} more flavor(s) to save`
               : totalSelectedBottles === 0
                 ? 'Select yoghurt bottles to save'
-                : creditAdded > 0 && !customerId
-                  ? 'Select or add a customer for credit sale'
+                : creditAdded > 0 && !hasCustomerSpecified
+                  ? 'Type or select a customer for credit sale'
                   : `Save Sale (${formatNgn(totalAmount)})`}
         </button>
       </div>
